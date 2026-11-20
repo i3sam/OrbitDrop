@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/api/claim", "destination": "https://orbitdrop-bot.vercel.app/api/claim" }
+    { "source": "/api/claim", "destination": "https://orbitdrop-bot.vercel.app/api/claim?via=site" }
   ],
   "headers": [
     {
