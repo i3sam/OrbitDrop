@@ -468,6 +468,11 @@ html.lenis, html.lenis body { height: auto; }
 .what li::marker { color: var(--ink-3); }
 .what b { color: var(--ink); font-weight: 600; }
 .milestone .what { background: var(--bg-soft); border-radius: 22px; padding: 22px 26px 14px; margin-top: -6px; }
+.release-gif { display: block; width: 100%; height: auto; border-radius: 14px; margin: 4px 0 18px; }
+.credit { margin: 22px 0 12px; padding: 20px 22px 22px; border-radius: 18px; background: var(--bg); border: 1px solid var(--line); }
+.credit h3 { margin: 0 0 8px; font-size: 17px; }
+.credit p { margin: 0 0 10px; color: var(--ink-2); line-height: 1.55; }
+.credit .store-btn { margin-top: 6px; }
 .updates-end { text-align: center; padding: 60px 0 40px; border-top: 1px solid var(--line); margin-top: 10px; }
 .updates-end h2 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 10px; }
 .updates-end p { color: var(--ink-2); margin: 0 0 24px; }
