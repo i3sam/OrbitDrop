@@ -705,22 +705,10 @@
                     </Border>
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE789;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowWhatsNew}" AutomationProperties.Name="Show What's new after updates" />
-                            <!-- 1.0.3 (owner: "it should be visible or accessible for those who want to see it") -->
-                            <Button DockPanel.Dock="Right" Content="See what's new" Style="{StaticResource Orbit.Button.Standard}" Click="OnOpenWhatsNew" VerticalAlignment="Center" Margin="12,0,16,0" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Show What's new after updates" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="After an update, a window shows what's new, never over a game or a film, and it never takes the focus. Off: a small card says the update is in, and that's all." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource Orbit.Card}">
-                        <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Private by design" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Everything runs on this PC. OrbitDrop never uploads your files and needs no account. It only goes online to check for updates, to download a tool's model once (background removal, magic eraser), to send a picture to the search engine you pick when you search the web, and to send anonymous usage counts (never files or anything about you; off in Advanced)." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="Everything runs on this PC. OrbitDrop never uploads your files and needs no account. It only goes online to check for updates, and when you ask it to: saving a link as a PDF, or Translate." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>

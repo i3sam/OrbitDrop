@@ -27,13 +27,17 @@ public partial class App
         UpdateManager.OpenUrl(url);
     }
 
+    /// <summary>What's new (tray and Settings › About): the release notes on GitHub.</summary>
+    public void ShowWhatsNew() => UpdateManager.OpenUrl("https://github.com/i3sam/OrbitDrop/releases/latest");
+
+    public void OpenWhatsNew() => ShowWhatsNew();
+
     /// <summary>The Discord invite (tray and Settings › General), or null while there is none.</summary>
     public string? CommunityLink => Community.Invite;
 
     public void JoinCommunity()
     {
-        if (Community.Invite is not { } invite) return;
-        UpdateManager.OpenUrl(invite);
+        UpdateManager.OpenUrl(Community.Invite!);
         if (!_settings.CommunityJoined) Update(s => s.CommunityJoined = true);
     }
     /// <summary>What to paste into a report: versions and the last problems in the log.</summary>
