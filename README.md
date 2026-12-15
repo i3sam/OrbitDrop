@@ -14,13 +14,21 @@
 
 ## Download
 
-<a href="https://apps.microsoft.com/detail/9NJQRMQLL2SZ?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" height="52" alt="Get it from Microsoft"></a>&nbsp;&nbsp;<a href="https://github.com/i3sam/OrbitDrop/releases/download/v0.7.0-alpha/OrbitDrop-Setup.exe"><img src="docs/design/download-installer.svg" height="52" alt="Download the installer"></a>
+<a href="https://apps.microsoft.com/detail/9NJQRMQLL2SZ?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" height="52" alt="Get it from Microsoft"></a>&nbsp;&nbsp;<a href="https://github.com/i3sam/OrbitDrop/releases/download/v1.0.5/OrbitDrop-Setup.exe"><img src="docs/design/download-installer.svg" height="52" alt="Download the installer"></a>
 
 **The Microsoft Store is the easiest way:** it's free, installs without a security warning, and keeps OrbitDrop up to date.
 
-<sub>The installer needs no admin rights or .NET. It isn't code-signed yet, so if Windows says "Windows protected your PC", click **More info → Run anyway**. Also available: [portable .zip](https://github.com/i3sam/OrbitDrop/releases/download/v0.7.0-alpha/OrbitDrop-Portable.zip) · [all releases](https://github.com/i3sam/OrbitDrop/releases)</sub>
+<sub>The installer needs no admin rights or .NET. It isn't code-signed yet, so if Windows says "Windows protected your PC", click **More info → Run anyway**. Also available: [portable .zip](https://github.com/i3sam/OrbitDrop/releases/download/v1.0.5/OrbitDrop-Portable.zip) · [all releases](https://github.com/i3sam/OrbitDrop/releases)</sub>
 
 This repository is the **free OrbitDrop**: everything in it is free and open source (MIT). The Microsoft Store version has the same free features and an optional paid Upgrade with extra tools, which isn't part of this repository.
+
+## Screenshots
+
+<table>
+<tr><td><img src="docs/store/convert.png" alt="Convert any file in one drag"></td><td><img src="docs/store/shrink.png" alt="Shrink any file to any size"></td></tr>
+<tr><td><img src="docs/store/keyboard.png" alt="No dragging? Press three keys"></td><td><img src="docs/store/modes.png" alt="Convert, Tools and Actions"></td></tr>
+<tr><td><img src="docs/store/customize.png" alt="Make the wheel yours"></td><td><img src="docs/store/result.png" alt="Your original is never changed"></td></tr>
+</table>
 
 ## How it works
 

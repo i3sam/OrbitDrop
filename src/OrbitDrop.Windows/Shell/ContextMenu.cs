@@ -33,18 +33,11 @@ public static class ContextMenu
     /// Applies the setting. Always records it where the DLL looks (so the Store version's entry hides itself when off);
     /// on the GitHub version, also adds or removes the registration. Returns false if registering failed.
     /// </summary>
-    public static bool Apply(bool enabled, bool packaged, string appDirectory, string version, string? lockTitle = null, string? editTitle = null)
+    public static bool Apply(bool enabled, bool packaged, string appDirectory, string version)
     {
         try
         {
-            using (var key = Registry.CurrentUser.CreateSubKey(SettingsKey))
-            {
-                key.SetValue("ContextMenu", enabled ? 1 : 0, RegistryValueKind.DWord);
-                // "Lock with OrbitDrop" / "Edit with OrbitDrop" in the app's language (the DLL falls back to English without them).
-                foreach (var (value, title) in new[] { ("LockMenuTitle", lockTitle), ("EditMenuTitle", editTitle) })
-                    if (title is null) key.DeleteValue(value, throwOnMissingValue: false);
-                    else key.SetValue(value, title, RegistryValueKind.String);
-            }
+            using (var key = Registry.CurrentUser.CreateSubKey(SettingsKey)) key.SetValue("ContextMenu", enabled ? 1 : 0, RegistryValueKind.DWord);
             if (packaged) return true;
             string dll = Path.Combine(appDirectory, VersionedDll(version));
             if (!File.Exists(dll)) dll = Path.Combine(appDirectory, DllName); // a build made without a version
@@ -104,38 +97,11 @@ public static class ContextMenu
     /// The paths in an "open these files" WM_COPYDATA from the DLL, checked: only existing files and folders, at most
     /// 500. Null for any other message.
     /// </summary>
-    public static IReadOnlyList<string>? TryReadFiles(int msg, IntPtr lParam) => TryReadFiles(msg, lParam, out bool _);
-
-    /// <summary>COPYDATASTRUCT.dwData of a "lock these files" message (Lock with OrbitDrop, Store version).</summary>
-    public const int LockFilesMessage = 0x0D11;
-    /// <summary>COPYDATASTRUCT.dwData of an "edit these files" message (Edit with OrbitDrop, 1.0, Store version).</summary>
-    public const int EditFilesMessage = 0x0D12;
-
-    /// <summary>The same, saying which entry sent them: 0 OrbitDrop, 1 Lock with OrbitDrop, 2 Edit with OrbitDrop.</summary>
-    public static IReadOnlyList<string>? TryReadFiles(int msg, IntPtr lParam, out int kind)
+    public static IReadOnlyList<string>? TryReadFiles(int msg, IntPtr lParam)
     {
-        kind = 0;
-        if (msg == WM_COPYDATA && lParam != IntPtr.Zero && Marshal.PtrToStructure<COPYDATASTRUCT>(lParam).dwData == EditFilesMessage)
-        {
-            kind = 2;
-            var data = Marshal.PtrToStructure<COPYDATASTRUCT>(lParam);
-            if (data.lpData == IntPtr.Zero || data.cbData < 2 || data.cbData > 4 * 1024 * 1024) return null;
-            return Marshal.PtrToStringUni(data.lpData, data.cbData / 2).Split('\0', StringSplitOptions.RemoveEmptyEntries)
-                .Where(p => p.Length < 32_768 && Path.IsPathFullyQualified(p) && File.Exists(p)).Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxItems).ToList();
-        }
-        var files = TryReadFiles(msg, lParam, out bool lockThem);
-        kind = lockThem ? 1 : 0;
-        return files;
-    }
-
-    /// <summary>The same, for both entries: <paramref name="lockThem"/> says it came from "Lock with OrbitDrop".</summary>
-    public static IReadOnlyList<string>? TryReadFiles(int msg, IntPtr lParam, out bool lockThem)
-    {
-        lockThem = false;
         if (msg != WM_COPYDATA || lParam == IntPtr.Zero) return null;
         var data = Marshal.PtrToStructure<COPYDATASTRUCT>(lParam);
-        lockThem = data.dwData == LockFilesMessage;
-        if ((data.dwData != OpenFilesMessage && !lockThem) || data.lpData == IntPtr.Zero || data.cbData < 2 || data.cbData > 4 * 1024 * 1024) return null;
+        if (data.dwData != OpenFilesMessage || data.lpData == IntPtr.Zero || data.cbData < 2 || data.cbData > 4 * 1024 * 1024) return null;
         string text = Marshal.PtrToStringUni(data.lpData, data.cbData / 2);
         return text.Split('\0', StringSplitOptions.RemoveEmptyEntries)
             .Where(p => p.Length < 32_768 && Path.IsPathFullyQualified(p) && (File.Exists(p) || Directory.Exists(p)))

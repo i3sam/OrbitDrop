@@ -220,20 +220,18 @@ public partial class App
     {
         if (_testProfile) { Log.Info("Right-click menu left as it is (test profile)"); return; }
         string version = $"{UpdateManager.Current.Major}.{UpdateManager.Current.Minor}.{UpdateManager.Current.Patch}";
-        bool ok = ContextMenu.Apply(_settings.ContextMenu, AppPackage.IsPackaged, AppContext.BaseDirectory, version,
-            Loc.Translated ? Loc.T("Lock with OrbitDrop") : null, Loc.Translated ? Loc.T("Edit with OrbitDrop") : null);
+        bool ok = ContextMenu.Apply(_settings.ContextMenu, AppPackage.IsPackaged, AppContext.BaseDirectory, version);
         Log.Info($"Right-click menu {(_settings.ContextMenu ? "on" : "off")}{(ok ? "" : " (couldn't update the registration)")}");
     }
 
     /// <summary>The right-click menu sent files (WM_COPYDATA, checked by <see cref="ContextMenu.TryReadFiles"/>): open the wheel for them.</summary>
     private bool OnShellMessage(int msg, IntPtr wParam, IntPtr lParam)
     {
-        if (ContextMenu.TryReadFiles(msg, lParam, out int kind) is not { } files) return false;
+        if (ContextMenu.TryReadFiles(msg, lParam) is not { } files) return false;
         Log.Info($"Right-click menu: {files.Count} item(s)");
- if (files.Count > 0 && !Quiet) Dispatcher.BeginInvoke(() => _interaction?.OpenForSelection(new FileSet(files)));
+        if (files.Count > 0 && !Quiet) Dispatcher.BeginInvoke(() => _interaction?.OpenForSelection(new FileSet(files)));
         return true;
     }
-
 
     /// <summary>Puts a Copy to / Move to destination at the top of the recent folders.</summary>
     private void RememberFolder(string folder) =>

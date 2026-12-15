@@ -1,4 +1,19 @@
-## What's new in 0.7.0-alpha
+## What's new in 1.0.5
+
+The biggest update since 0.7: everything free from the Microsoft Store version, now on GitHub too.
+
+- **7 languages.** English, Arabic, Portuguese (Brazil), German, Spanish, French and Greek (Settings › Appearance › Language).
+- **More files.** HEIC and AVIF built in (no codec needed), DDS, TGA, QOI, JPEG 2000, Photoshop (PSD) and JPEG XL; MKV videos; OGG and Opus voice notes to MP3.
+- **PDF to Word**, PDF **compress to a size** (1 MB down to 50 KB), and **save a link as a PDF** (copy a link, press Ctrl + Alt + Space, then PDF).
+- **New tools:** read QR codes in pictures, find the BPM of a song, resize to an exact size, and **Who's using it?** for a file that won't delete.
+- **Paste as a file.** Copy a picture or text, open a folder and press Ctrl + V: it's saved there as a file.
+- **Text from the screen** (Ctrl + Alt + O): draw a box around anything and copy or translate the words. Turn it on in Settings › Keys.
+- **Settings › Keys:** Input lock (one key locks the keyboard and mouse), Focus follows the mouse, and Sleep in these apps (OrbitDrop keeps out of games).
+- **Settings sync** through a folder, a code or a file, and the **glass look** on Windows 11.
+
+The [Microsoft Store version](https://apps.microsoft.com/detail/9NJQRMQLL2SZ) has the same free features, plus an optional Upgrade with extra tools.
+
+## In 0.7.0-alpha
 
 - **Your mouse's side buttons, as shortcuts.** Settings › Shortcuts › **Keyboard shortcut**: click it, then press a side button on your mouse (back or forward) and it opens the wheel for the files you selected. Ctrl or Alt with the middle button works too, and F13 to F24 work on their own. The press belongs to OrbitDrop, so your browser doesn't also go back a page. Thanks for the idea in the feedback form!
 - **Fixed: Print.** Actions › Print said "The calling thread cannot access this object because a different thread owns it" and printed nothing. The print dialog now opens properly, and long PDFs still print without freezing OrbitDrop.
