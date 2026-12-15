@@ -28,6 +28,8 @@ public sealed class ThemeManager
 
     public bool IsDark { get; private set; }
     public bool ReduceMotion { get; private set; }
+    /// <summary>1.0: the glass look is on (Appearance › Glass look).</summary>
+    public bool Glass { get; private set; } = true;
     public bool HighContrast => SystemParameters.HighContrast;
 
     /// <summary>True when "Use Windows accent" is on but the system accent failed the contrast check.</summary>
@@ -45,8 +47,9 @@ public sealed class ThemeManager
         merged.Add(_accentOverride);
     }
 
-    public void Apply(AppTheme theme, bool useWindowsAccent, bool reduceMotion)
+    public void Apply(AppTheme theme, bool useWindowsAccent, bool reduceMotion, bool glass = true)
     {
+        Glass = glass;
         var app = Application.Current;
         IsDark = theme switch { AppTheme.Dark => true, AppTheme.Light => false, _ => SystemTheme.IsDark };
         ReduceMotion = reduceMotion || !SystemParameters.ClientAreaAnimation;

@@ -11,9 +11,10 @@ namespace OrbitDrop.Conversion.Media;
 /// <param name="Name">For people: "Apple ProRes", "H.264 (10-bit)", "Motion JPEG"…</param>
 public sealed record VideoFormat(string Name, string FourCc, bool Unsupported)
 {
-    /// <summary>Null when the file isn't an MP4/MOV, or its video track can't be found.</summary>
+    /// <summary>Null when the file isn't an MP4/MOV/MKV/WebM, or its video track can't be found.</summary>
     public static VideoFormat? Describe(string path)
     {
+        if (Matroska.Is(path)) return Matroska.VideoOf(path); // 0.9.5: MKV and WebM too
         try
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);

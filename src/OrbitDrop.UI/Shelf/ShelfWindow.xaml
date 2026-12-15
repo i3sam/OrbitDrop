@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowInTaskbar="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight" Title="OrbitDrop Float"
-        UseLayoutRounding="True" FontFamily="{StaticResource Orbit.Font.Text}" AllowDrop="True">
+        UseLayoutRounding="True" FontFamily="{DynamicResource Orbit.Font.Text}" AllowDrop="True">
     <Grid x:Name="Root" Margin="16,12,16,20">
         <Border CornerRadius="12" Background="{DynamicResource Orbit.Surface}">
             <Border.Effect>

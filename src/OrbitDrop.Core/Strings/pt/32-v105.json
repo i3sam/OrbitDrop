@@ -1,0 +1,23 @@
+{
+  "Paper": "Papel",
+  "Who's using it?": "Quem está usando?",
+  "See which app has it open": "Veja qual app está com ele aberto",
+  "Looking": "Procurando",
+  "Checked": "Verificado",
+  "Asking Windows which apps have it open…": "Perguntando ao Windows quais apps estão com ele aberto…",
+  "Nothing is using it": "Nada está usando",
+  "No app has {0} open right now. You can move, rename or delete it.": "Nenhum app está com {0} aberto agora. Você pode mover, renomear ou excluir.",
+  "File Explorer": "Explorador de Arquivos",
+  "Close it, then try again. If it asks to save, save first.": "Feche e tente de novo. Se pedir para salvar, salve antes.",
+  "File Explorer is showing a preview of it. Close the preview pane (Alt + P) or that folder's window, then try again.": "O Explorador de Arquivos está mostrando uma prévia dele. Feche o painel de visualização (Alt + P) ou a janela dessa pasta e tente de novo.",
+  "File Explorer is also showing a preview of it (Alt + P closes the preview pane).": "O Explorador de Arquivos também mostra uma prévia dele (Alt + P fecha o painel de visualização).",
+  "Used by {0}": "Em uso por {0}",
+  "Close {0}": "Fechar {0}",
+  "{0} is still open": "{0} ainda está aberto",
+  "It may be asking you to save. Answer it, or force it closed (anything not saved in it is lost).": "Ele pode estar pedindo para salvar. Responda ou force o fechamento (o que não foi salvo nele se perde).",
+  "It has no window to close. Force it closed to let go of the file (anything not saved in it is lost).": "Ele não tem janela para fechar. Force o fechamento para liberar o arquivo (o que não foi salvo nele se perde).",
+  "Show it": "Mostrar",
+  "Force close": "Forçar fechamento",
+  "See which app has a file open when Windows says it's in use, and close it": "Veja qual app está com um arquivo aberto quando o Windows diz que ele está em uso, e feche-o",
+  "Before": "Antes"
+}

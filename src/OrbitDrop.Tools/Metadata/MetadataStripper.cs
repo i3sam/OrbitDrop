@@ -210,6 +210,104 @@ public static class MetadataStripper
         return ms.ToArray();
     }
 
+
+    // ------------------------------------------------------------------ location, for every photo kind that carries it
+
+    /// <summary>Photo kinds whose GPS position Remove location can take out.</summary>
+    public static readonly HashSet<string> LocationKinds = new(StringComparer.OrdinalIgnoreCase)
+        { ".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".heic", ".heif", ".avif", ".webp", ".tif", ".tiff" };
+
+    /// <summary>
+    /// The file without its GPS position, everything else kept. JPEG, PNG and TIFF are read properly; HEIC, HEIF, AVIF
+    /// and WebP keep EXIF as one block after "Exif\0\0" (or a WebP EXIF chunk), which is cleared in place so the file
+    /// keeps its exact layout.
+    /// </summary>
+    public static byte[] WithoutLocation(byte[] source, string extension)
+    {
+        switch (extension.ToLowerInvariant())
+        {
+            case ".jpg" or ".jpeg" or ".jpe" or ".jfif": return JpegWithoutLocation(source);
+            case ".png": return PngWithoutLocation(source);
+            case ".tif" or ".tiff":
+            {
+                byte[] d = (byte[])source.Clone();
+                if (d.Length < 8 || !(d[0] == 'I' && d[1] == 'I' || d[0] == 'M' && d[1] == 'M')) throw new InvalidDataException("This isn't a valid TIFF.");
+                RemoveGps(d, 0, d.Length);
+                return d;
+            }
+            default:
+            {
+                byte[] d = (byte[])source.Clone();
+                foreach (int t in TiffBlocks(d)) RemoveGps(d, t, Math.Min(d.Length, t + (4 << 20)));
+                return d;
+            }
+        }
+    }
+
+    /// <summary>Where each EXIF TIFF header starts: after "Exif\0\0", or right at a WebP EXIF chunk's data.</summary>
+    private static IEnumerable<int> TiffBlocks(byte[] d)
+    {
+        static bool Tiff(byte[] d, int at) => at + 8 <= d.Length && (d[at] == 'I' && d[at + 1] == 'I' && d[at + 2] == 42 && d[at + 3] == 0 || d[at] == 'M' && d[at + 1] == 'M' && d[at + 2] == 0 && d[at + 3] == 42);
+        var seen = new HashSet<int>();
+        for (int i = d.AsSpan().IndexOf("Exif\0\0"u8); i >= 0;)
+        {
+            if (Tiff(d, i + 6) && seen.Add(i + 6)) yield return i + 6;
+            int next = d.AsSpan(i + 6).IndexOf("Exif\0\0"u8);
+            i = next < 0 ? -1 : i + 6 + next;
+        }
+        if (d.Length > 12 && d.AsSpan(0, 4).SequenceEqual("RIFF"u8) && d.AsSpan(8, 4).SequenceEqual("WEBP"u8))
+            for (int i = 12; i + 8 <= d.Length;)
+            {
+                int size = (int)BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(i + 4));
+                if (size < 0 || i + 8 + size > d.Length) break;
+                if (d.AsSpan(i, 4).SequenceEqual("EXIF"u8) && Tiff(d, i + 8) && seen.Add(i + 8)) yield return i + 8;
+                i += 8 + size + (size & 1);
+            }
+    }
+
+    /// <summary>PNG: the GPS directory inside an eXIf chunk is cleared (its checksum redone) and XMP that mentions GPS is dropped.</summary>
+    public static byte[] PngWithoutLocation(byte[] source)
+    {
+        ReadOnlySpan<byte> sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        if (source.Length < 8 || !source.AsSpan(0, 8).SequenceEqual(sig)) throw new InvalidDataException("This isn't a valid PNG.");
+        byte[] d = (byte[])source.Clone();
+        using var ms = new MemoryStream(d.Length);
+        ms.Write(d, 0, 8);
+        int i = 8;
+        while (i + 12 <= d.Length)
+        {
+            int length = (int)BinaryPrimitives.ReadUInt32BigEndian(d.AsSpan(i));
+            if (length < 0 || i + 12 + length > d.Length) throw new InvalidDataException("This PNG is damaged.");
+            string type = System.Text.Encoding.ASCII.GetString(d, i + 4, 4);
+            var data = d.AsSpan(i + 8, length);
+            bool keep = true;
+            if (type == "eXIf")
+            {
+                int t = i + 8 + (data.StartsWith("Exif\0\0"u8) ? 6 : 0);
+                RemoveGps(d, t, i + 8 + length);
+                BinaryPrimitives.WriteUInt32BigEndian(d.AsSpan(i + 8 + length), Crc32(d.AsSpan(i + 4, 4 + length)));
+            }
+            else if (type == "iTXt" && data.StartsWith("XML:com.adobe.xmp"u8) && data.IndexOf("GPS"u8) >= 0) keep = false;
+            if (keep) ms.Write(d, i, 12 + length);
+            i += 12 + length;
+            if (type == "IEND") break;
+        }
+        return ms.ToArray();
+    }
+
+    private static uint[]? _crcTable;
+    private static uint Crc32(ReadOnlySpan<byte> bytes)
+    {
+        var table = _crcTable ??= Enumerable.Range(0, 256).Select(n =>
+        {
+            uint c = (uint)n;
+            for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            return c;
+        }).ToArray();
+        uint crc = 0xFFFFFFFF;
+        foreach (byte b in bytes) crc = table[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        return crc ^ 0xFFFFFFFF;
+    }
     // ------------------------------------------------------------------ MP3
 
     /// <summary>Drops ID3v2 tags at the start (all of them, if repeated) and the ID3v1 tag at the end.</summary>

@@ -1,0 +1,15 @@
+{
+  "New in 1.0": "Neu in 1.0",
+  "Your {0} extra tools": "Deine {0} Extra-Werkzeuge",
+  "Read the guide: {0} ↗": "Lies die Anleitung: {0} ↗",
+  "dark mode": "dunkler Modus",
+  "Nothing matches “{0}”": "Nichts passt zu „{0}“",
+  "Try a simpler word, or one of these:": "Versuch ein einfacheres Wort, oder eines davon:",
+  "Up to {0} px": "Bis {0} px",
+  "Start dragging any file and keep holding it. Tap {0} once: the wheel opens around your pointer.": "Beginne, eine beliebige Datei zu ziehen, und halte sie fest. Tippe einmal {0}: Das Rad öffnet sich um deinen Mauszeiger.",
+  "Try me.png": "Probier mich.png",
+  "Sample options": "Beispieloptionen",
+  "Saved photo (compressed).jpg": "Gespeichertes Foto (komprimiert).jpg",
+  "OrbitDrop settings (*.json)|*.json": "OrbitDrop-Einstellungen (*.json)|*.json",
+  "OrbitDrop settings (*.json)|*.json|All files|*.*": "OrbitDrop-Einstellungen (*.json)|*.json|Alle Dateien|*.*"
+}

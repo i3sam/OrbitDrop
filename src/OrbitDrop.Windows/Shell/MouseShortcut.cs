@@ -7,8 +7,9 @@ namespace OrbitDrop.Windows.Shell;
 /// <summary>
 /// A mouse button as a shortcut: the side buttons (back, forward) alone or with keys, or the middle button with Ctrl
 /// or Alt. One low-level mouse hook serves them all, and it's only there while at least one is set. The press that is
-/// a shortcut is swallowed (down and up), so the browser doesn't also go back a page. The hook only compares a button
-/// and the modifier keys, then hands the work to the app's thread, so the mouse never lags.
+/// a shortcut is swallowed (down and up), so the browser doesn't also go back a page. The hook lives on
+/// <see cref="HookThread"/> (never the app's own thread), only compares a button and the modifier keys, then hands the
+/// work to the app's thread, so the mouse never lags, even while OrbitDrop is busy.
 /// </summary>
 public sealed class MouseShortcut : IShortcut
 {
@@ -30,15 +31,14 @@ public sealed class MouseShortcut : IShortcut
         _modifiers = modifiers & 0xF;
         _button = button;
         _pressed = pressed;
-        lock (Active)
-        {
-            // Two of OrbitDrop's own shortcuts can't share a button.
-            if (Active.Any(a => a._button == button && a._modifiers == _modifiers)) return;
-            if (_hook == IntPtr.Zero) _hook = Win32.SetWindowsHookEx(Win32.WH_MOUSE_LL, Proc, Win32.GetModuleHandle(null), 0);
-            if (_hook == IntPtr.Zero) return;
-            Active.Add(this);
-            Registered = true;
-        }
+        // Two of OrbitDrop's own shortcuts can't share a button.
+        lock (Active) if (Active.Any(a => a._button == button && a._modifiers == _modifiers)) return;
+        // Never while holding the lock: the hook thread takes it for every button press, and this waits for that thread.
+        if (_hook == IntPtr.Zero)
+            HookThread.Invoke(() => { if (_hook == IntPtr.Zero) _hook = Win32.SetWindowsHookEx(Win32.WH_MOUSE_LL, Proc, Win32.GetModuleHandle(null), 0); });
+        if (_hook == IntPtr.Zero) return;
+        lock (Active) Active.Add(this);
+        Registered = true;
     }
 
     public bool Registered { get; private set; }
@@ -62,7 +62,7 @@ public sealed class MouseShortcut : IShortcut
             if (button != 0)
             {
                 if (!down) { lock (Active) if (Swallowed.Remove(button)) return 1; }
-                else
+                else if (!AppSleep.Asleep) // asleep in one of the person's chosen apps: the button goes to that app
                 {
                     uint mods = (Win32.IsDown(Win32.VK_CONTROL) ? 0x2u : 0) | (Win32.IsDown(VK_MENU) ? 0x1u : 0) | (Win32.IsDown(Win32.VK_SHIFT) ? 0x4u : 0)
                         | (Win32.IsDown(VK_LWIN) || Win32.IsDown(VK_RWIN) ? 0x8u : 0);
@@ -84,10 +84,13 @@ public sealed class MouseShortcut : IShortcut
     {
         if (!Registered) return;
         Registered = false;
+        IntPtr last = IntPtr.Zero;
         lock (Active)
         {
             Active.Remove(this);
-            if (Active.Count == 0 && _hook != IntPtr.Zero) { Win32.UnhookWindowsHookEx(_hook); _hook = IntPtr.Zero; Swallowed.Clear(); }
+            if (Active.Count == 0 && _hook != IntPtr.Zero) { last = _hook; _hook = IntPtr.Zero; Swallowed.Clear(); }
         }
+        // Outside the lock (see the constructor). Set and removed on the app's thread only, so the two never overlap.
+        if (last != IntPtr.Zero) HookThread.Invoke(() => Win32.UnhookWindowsHookEx(last));
     }
 }

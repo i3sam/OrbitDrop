@@ -1,0 +1,23 @@
+{
+  "Paper": "Χαρτί",
+  "Who's using it?": "Ποιος το χρησιμοποιεί;",
+  "See which app has it open": "Δείτε ποια εφαρμογή το έχει ανοιχτό",
+  "Looking": "Αναζήτηση",
+  "Checked": "Ελέγχθηκε",
+  "Asking Windows which apps have it open…": "Ερώτηση στα Windows ποιες εφαρμογές το έχουν ανοιχτό…",
+  "Nothing is using it": "Κανείς δεν το χρησιμοποιεί",
+  "No app has {0} open right now. You can move, rename or delete it.": "Καμία εφαρμογή δεν έχει ανοιχτό το {0} αυτή τη στιγμή. Μπορείτε να το μετακινήσετε, να το μετονομάσετε ή να το διαγράψετε.",
+  "File Explorer": "Εξερεύνηση αρχείων",
+  "Close it, then try again. If it asks to save, save first.": "Κλείστε τη και δοκιμάστε ξανά. Αν ζητήσει αποθήκευση, αποθηκεύστε πρώτα.",
+  "File Explorer is showing a preview of it. Close the preview pane (Alt + P) or that folder's window, then try again.": "Η Εξερεύνηση αρχείων δείχνει μια προεπισκόπησή του. Κλείστε το παράθυρο προεπισκόπησης (Alt + P) ή το παράθυρο εκείνου του φακέλου και δοκιμάστε ξανά.",
+  "File Explorer is also showing a preview of it (Alt + P closes the preview pane).": "Η Εξερεύνηση αρχείων δείχνει επίσης μια προεπισκόπησή του (το Alt + P κλείνει το παράθυρο προεπισκόπησης).",
+  "Used by {0}": "Το χρησιμοποιεί: {0}",
+  "Close {0}": "Κλείσιμο {0}",
+  "{0} is still open": "Το {0} είναι ακόμα ανοιχτό",
+  "It may be asking you to save. Answer it, or force it closed (anything not saved in it is lost).": "Μπορεί να σας ρωτά για αποθήκευση. Απαντήστε του ή κλείστε το αναγκαστικά (ό,τι δεν έχει αποθηκευτεί σε αυτό χάνεται).",
+  "It has no window to close. Force it closed to let go of the file (anything not saved in it is lost).": "Δεν έχει παράθυρο για να κλείσει. Κλείστε το αναγκαστικά για να αφήσει το αρχείο (ό,τι δεν έχει αποθηκευτεί σε αυτό χάνεται).",
+  "Show it": "Εμφάνιση",
+  "Force close": "Αναγκαστικό κλείσιμο",
+  "See which app has a file open when Windows says it's in use, and close it": "Δείτε ποια εφαρμογή έχει ανοιχτό ένα αρχείο όταν τα Windows λένε ότι χρησιμοποιείται, και κλείστε τη",
+  "Before": "Πριν"
+}

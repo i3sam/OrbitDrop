@@ -20,6 +20,13 @@ public interface ITrayCommands
     void UpdateMenuClicked() { }
     /// <summary>Opens the help form on the website (see the app's OpenSupport).</summary>
     void OpenSupport(string topic, string from, string? details = null) { }
+    /// <summary>Opens What's new for this version, any time (0.9.2, asked for by a user).</summary>
+    void ShowWhatsNew() { }
+    /// <summary>The community's invite link (Discord), or null while there isn't one: the row is hidden.</summary>
+    string? CommunityLink => null;
+    void JoinCommunity() { }
+    /// <summary>1.0: Reminders (set one; see what's coming up, snoozed files too).</summary>
+    void ShowReminders() { }
 }
 
 /// <summary>Notification-area menu in the OrbitDrop design language. Closes when it loses focus or on Esc.</summary>
@@ -48,6 +55,7 @@ public partial class TrayFlyout : Window
         StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, paused ? "Orbit.Warning" : "Orbit.Success");
         PauseGlyph.Text = paused ? "" : "";
         PauseText.Text = paused ? "Resume" : "Pause";
+        CommunityButton.Visibility = _commands.CommunityLink is null ? Visibility.Collapsed : Visibility.Visible;
         UpdateText.Text = _commands.UpdateMenuText;
         UpdateGlyph.Text = _commands.UpdateAvailable ? "" : ""; // Download : Sync
         UpdateDot.Visibility = _commands.UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
@@ -93,5 +101,8 @@ public partial class TrayFlyout : Window
     private void OnSupport(object sender, RoutedEventArgs e) => Run(() => _commands.OpenSupport("help", "tray"));
     private void OnUpdate(object sender, RoutedEventArgs e) => Run(_commands.UpdateMenuClicked);
     private void OnAbout(object sender, RoutedEventArgs e) => Run(() => _commands.OpenSettings("About"));
+    private void OnWhatsNew(object sender, RoutedEventArgs e) => Run(_commands.ShowWhatsNew);
+    private void OnReminders(object sender, RoutedEventArgs e) => Run(_commands.ShowReminders);
+    private void OnCommunity(object sender, RoutedEventArgs e) => Run(_commands.JoinCommunity);
     private void OnExit(object sender, RoutedEventArgs e) => Run(_commands.Quit);
 }

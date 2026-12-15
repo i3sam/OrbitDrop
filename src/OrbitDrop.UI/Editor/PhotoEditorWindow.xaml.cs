@@ -17,10 +17,10 @@ public partial class PhotoEditorWindow : Window
 {
     private const double MaxPreviewSide = 1800;
 
-    private readonly BitmapSource _source;
+    private BitmapSource _source;
     private readonly int _w, _h;
     private readonly double _previewScale;
-    private readonly byte[] _previewBase;
+    private byte[] _previewBase;
     private readonly int _pw, _ph;
     private readonly List<Mark> _marks = [];
     private readonly TaskCompletionSource<BitmapSource?> _result = new();
@@ -37,9 +37,10 @@ public partial class PhotoEditorWindow : Window
     private TextBox? _textBox;
     private Point _textAt;
 
-    public PhotoEditorWindow(BitmapSource source, string fileName)
+    public PhotoEditorWindow(BitmapSource source, string fileName, bool arrowHeadAtStart = false)
     {
         InitializeComponent();
+        (arrowHeadAtStart ? HeadAtStart : HeadAtEnd).IsChecked = true;
         _source = source;
         _w = source.PixelWidth;
         _h = source.PixelHeight;
@@ -47,13 +48,7 @@ public partial class PhotoEditorWindow : Window
         FileNameText.Text = fileName;
 
         _previewScale = Math.Min(1, MaxPreviewSide / Math.Max(_w, _h));
-        BitmapSource preview = _previewScale < 1
-            ? new TransformedBitmap(source, new ScaleTransform(_previewScale, _previewScale))
-            : source;
-        var bgra = new FormatConvertedBitmap(preview, PixelFormats.Bgra32, null, 0);
-        _pw = bgra.PixelWidth;
-        _ph = bgra.PixelHeight;
-        _previewBase = EditRenderer.Pixels(bgra);
+        _previewBase = PreviewPixels(source, out _pw, out _ph);
 
         Doc.Width = Layer.Width = Photo.Width = _w;
         Doc.Height = Layer.Height = Photo.Height = _h;
@@ -72,6 +67,44 @@ public partial class PhotoEditorWindow : Window
     }
 
     public Task<BitmapSource?> Result => _result.Task;
+
+    private byte[] PreviewPixels(BitmapSource source, out int pw, out int ph)
+    {
+        BitmapSource preview = _previewScale < 1
+            ? new TransformedBitmap(source, new ScaleTransform(_previewScale, _previewScale))
+            : source;
+        var bgra = new FormatConvertedBitmap(preview, PixelFormats.Bgra32, null, 0);
+        pw = bgra.PixelWidth;
+        ph = bgra.PixelHeight;
+        return EditRenderer.Pixels(bgra);
+    }
+
+    /// <summary>
+    /// Whether new arrows get their head where the drag starts (for people who start at the thing they point at).
+    /// The app remembers it between editing sessions.
+    /// </summary>
+    public bool ArrowHeadAtStart => HeadAtStart.IsChecked == true;
+
+    /// <summary>
+    /// Design review and the feature GIF: the Arrow tool with these marks, an arrow being drawn (or none), and the head
+    /// side chosen. Returns where image point <paramref name="at"/> is in the window, for drawing a pointer.
+    /// </summary>
+    public Point ReviewArrows(IEnumerable<Mark> marks, Mark? pending, bool headAtStart, Point at)
+    {
+        _marks.Clear();
+        _marks.AddRange(marks);
+        ModeMarkup.IsChecked = true;
+        ToolArrow.IsChecked = true;
+        (headAtStart ? HeadAtStart : HeadAtEnd).IsChecked = true;
+        Layer.Pending = pending;
+        UpdateUndo();
+        Layer.Refresh();
+        UpdateLayout();
+        return Doc.TranslatePoint(at, (UIElement)Content);
+    }
+
+    /// <summary>Where the Flip button's centre is in the window (for the feature GIF).</summary>
+    public Point FlipButtonCentre => FlipButton.TranslatePoint(new Point(FlipButton.ActualWidth / 2, FlipButton.ActualHeight / 2), (UIElement)Content);
 
     /// <summary>Design review (--render-ui): sets a mode and some marks without user input.</summary>
     public void ReviewState(string mode, IEnumerable<Mark> marks, Rect? crop = null)
@@ -138,6 +171,26 @@ public partial class PhotoEditorWindow : Window
     }
 
     // ------------------------------------------------------------------ markup and redaction
+
+    private void OnTool(object sender, RoutedEventArgs e)
+    {
+        if (ArrowOptions is null) return; // during InitializeComponent
+        ArrowOptions.Visibility = ToolArrow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnHeadSide(object sender, RoutedEventArgs e) { }
+
+    /// <summary>Turns the most recent arrow around: its head moves to the other end.</summary>
+    private void FlipLastArrow()
+    {
+        int i = _marks.FindLastIndex(m => m is ArrowMark);
+        if (i < 0) return;
+        var a = (ArrowMark)_marks[i];
+        _marks[i] = a with { From = a.To, To = a.From };
+        Layer.Refresh();
+    }
+
+    private void OnFlipArrow(object sender, RoutedEventArgs e) => FlipLastArrow();
 
     private Color CurrentColor =>
         Swatches.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Background is SolidColorBrush b ? b.Color : Colors.Red;
@@ -221,7 +274,8 @@ public partial class PhotoEditorWindow : Window
             if (_penPoints.Count == 0 || (_penPoints[^1] - b).Length > StrokeWidth / 3) _penPoints.Add(b);
             return new PenMark(CurrentColor, StrokeWidth, _penPoints.ToList());
         }
-        if (ToolArrow.IsChecked == true) return new ArrowMark(CurrentColor, StrokeWidth, a, b);
+        if (ToolArrow.IsChecked == true)
+            return HeadAtStart.IsChecked == true ? new ArrowMark(CurrentColor, StrokeWidth, b, a) : new ArrowMark(CurrentColor, StrokeWidth, a, b);
         if (ToolBox.IsChecked == true) return new BoxMark(CurrentColor, StrokeWidth, area);
         return null;
     }
@@ -242,7 +296,7 @@ public partial class PhotoEditorWindow : Window
         _textAt = at;
         _textBox = new TextBox
         {
-            FontSize = TextSize, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"),
+            FontSize = TextSize, FontWeight = FontWeights.SemiBold, FontFamily = OrbitDrop.UI.LocUi.Display,
             Foreground = new SolidColorBrush(CurrentColor), Background = new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)),
             BorderThickness = new Thickness(0), Padding = new Thickness(0), MinWidth = TextSize * 3, MinHeight = 0,
             AcceptsReturn = false, CaretBrush = new SolidColorBrush(CurrentColor),
@@ -428,7 +482,11 @@ public partial class PhotoEditorWindow : Window
         UpdateUndo();
     }
 
-    private void UpdateUndo() => UndoButton.IsEnabled = _marks.Count > 0;
+    private void UpdateUndo()
+    {
+        UndoButton.IsEnabled = _marks.Count > 0;
+        FlipButton.IsEnabled = _marks.Any(m => m is ArrowMark);
+    }
 
     private bool HasChanges => _marks.Count > 0 || !_adjust.IsIdentity || CropRect() != new Int32Rect(0, 0, _w, _h);
 
@@ -437,6 +495,8 @@ public partial class PhotoEditorWindow : Window
         if (_textBox is not null && e.Key != Key.Escape) return; // typing
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control) { Undo(); e.Handled = true; }
         else if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control) { Save(); e.Handled = true; }
+        else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) { CopyEdited(); e.Handled = true; }
+        else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.None && Current == Mode.Markup) { FlipLastArrow(); e.Handled = true; }
         else if (e.Key == Key.Escape && _textBox is null) { Close(); e.Handled = true; }
     }
 
@@ -457,4 +517,39 @@ public partial class PhotoEditorWindow : Window
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => Close();
+
+    private void OnCopy(object sender, RoutedEventArgs e) => CopyEdited();
+
+    /// <summary>
+    /// 1.0 (a user, 2026-11-23: "copy an image you've edited or marked to the clipboard without having to create a copy,
+    /// like the Snipping Tool"): the picture with every change goes to the clipboard as a bitmap and as PNG (so apps that
+    /// read PNG keep its transparency). No file is written and the window stays open.
+    /// </summary>
+    private void CopyEdited()
+    {
+        CommitText();
+        Cursor = Cursors.Wait;
+        try
+        {
+            var picture = EditRenderer.Export(_source, _adjust, _marks, CropRect());
+            var png = new MemoryStream();
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(picture));
+            encoder.Save(png);
+            var data = new DataObject();
+            data.SetImage(picture);
+            data.SetData("PNG", png, false);
+            bool done = false;
+            for (int i = 0; i < 5 && !done; i++)
+            {
+                try { Clipboard.SetDataObject(data, true); done = true; }
+                catch (System.Runtime.InteropServices.COMException) { System.Threading.Thread.Sleep(60); } // another app has the clipboard open
+            }
+            CopyButton.Content = done ? "Copied" : "Try again";
+        }
+        finally { Cursor = null; }
+        var back = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
+        back.Tick += (_, _) => { back.Stop(); CopyButton.Content = "Copy"; };
+        back.Start();
+    }
 }

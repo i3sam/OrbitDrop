@@ -80,6 +80,7 @@ public static class WheelGeometry
 
     public static double SizeFactor(Infrastructure.WheelSize size) => size switch
     {
+        Infrastructure.WheelSize.Small => 0.7, // a full file wheel grows up to 1.55× for its labels: this keeps it near the Dock's size
         Infrastructure.WheelSize.Compact => 0.86,
         Infrastructure.WheelSize.Large => 1.16,
         _ => 1.0,

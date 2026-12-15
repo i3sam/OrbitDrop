@@ -11,14 +11,14 @@
 
     <!-- ===== Typography ===== -->
     <Style x:Key="Orbit.Text.Caption" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Orbit.Font.Text}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Orbit.Font.Text}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="LineHeight" Value="16" />
         <Setter Property="Foreground" Value="{DynamicResource Orbit.TextSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style x:Key="Orbit.Text.Body" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Orbit.Font.Text}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Orbit.Font.Text}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="LineHeight" Value="20" />
         <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
@@ -28,7 +28,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style x:Key="Orbit.Text.Subtitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Orbit.Font.Display}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Orbit.Font.Display}" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="LineHeight" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -59,7 +59,7 @@
 
     <!-- ===== Buttons ===== -->
     <Style x:Key="Orbit.Button.Base" TargetType="Button">
-        <Setter Property="FontFamily" Value="{StaticResource Orbit.Font.Text}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Orbit.Font.Text}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Padding" Value="14,6" />
         <Setter Property="MinHeight" Value="32" />
@@ -227,23 +227,39 @@
     <Style x:Key="Orbit.Segment" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Orbit.FocusVisual}" />
-        <Setter Property="FontFamily" Value="{StaticResource Orbit.Font.Text}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Orbit.Font.Text}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource Orbit.TextPrimary}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Chip" CornerRadius="4" Padding="12,5" Margin="2" Background="Transparent">
+                    <Border x:Name="Chip" CornerRadius="4" Padding="12,5" Margin="2" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <ScaleTransform x:Name="Pop" />
+                        </Border.RenderTransform>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
                         </Trigger>
+                        <!-- 1.0: the picked one gives a small, quick pop (nothing keeps running). -->
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Orbit.Accent}" />
                             <Setter Property="Foreground" Value="{DynamicResource Orbit.OnAccent}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard FillBehavior="Stop">
+                                        <DoubleAnimation Storyboard.TargetName="Pop" Storyboard.TargetProperty="ScaleX" From="0.92" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="Pop" Storyboard.TargetProperty="ScaleY" From="0.92" To="1" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -305,6 +321,21 @@
         <Setter Property="Margin" Value="2,20,0,8" />
     </Style>
 
+    <!-- A small heading between groups in the sidebar: not clickable, not focusable. -->
+    <Style x:Key="Orbit.NavHeader" TargetType="ListBoxItem">
+        <Setter Property="IsEnabled" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <TextBlock Text="{TemplateBinding Content}" FontSize="10.5" FontWeight="Bold" Margin="12,12,0,4"
+                               Foreground="{DynamicResource Orbit.TextSecondary}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="Orbit.NavItem" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource Orbit.FocusVisual}" />
@@ -313,18 +344,41 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid Margin="0,1">
-                        <Border x:Name="Bg" CornerRadius="4" Background="Transparent" Height="36" />
+                        <Border x:Name="Bg" CornerRadius="4" Background="Transparent" Height="32" />
                         <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
-                                Background="{DynamicResource Orbit.Accent}" Visibility="Collapsed" />
-                        <ContentPresenter Margin="12,0" VerticalAlignment="Center" />
+                                Background="{DynamicResource Orbit.Accent}" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
+                        </Border>
+                        <ContentPresenter x:Name="Label" Margin="12,0" VerticalAlignment="Center">
+                            <ContentPresenter.RenderTransform>
+                                <TranslateTransform />
+                            </ContentPresenter.RenderTransform>
+                        </ContentPresenter>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
                         </Trigger>
+                        <!-- 1.0: the accent pill grows in and the name nudges right a little (short, nothing keeps running). -->
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bg" Property="Background" Value="{DynamicResource Orbit.SubtleFill}" />
                             <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard FillBehavior="Stop">
+                                        <DoubleAnimation Storyboard.TargetName="Pill" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                         From="0.1" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                         From="-3" To="0" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

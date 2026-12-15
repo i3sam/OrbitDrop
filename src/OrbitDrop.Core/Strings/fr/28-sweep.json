@@ -1,0 +1,20 @@
+{
+  "Running {0}": "{0} en cours",
+  "Stamp": "Tampon",
+  "{n0} picked": "{0|# choisie|# choisies}",
+  "{n0} marks": "{0|# marque|# marques}",
+  "Size in pixels": "Taille en pixels",
+  "File size (optional)": "Poids du fichier (facultatif)",
+  "With a file size, the picture is saved as a JPG, the type forms accept.": "Avec un poids de fichier, l'image est enregistrée en JPG, le format accepté par les formulaires.",
+  "Crop to fill (nothing gets stretched)": "Rogner pour remplir (rien n'est étiré)",
+  "Stretch to the exact size": "Étirer à la taille exacte",
+  "Translate": "Traduire",
+  "Read on this PC by Windows. Translate opens Bing Translator in your browser with these words.": "Lu sur ce PC par Windows. Traduire ouvre Bing Traducteur dans votre navigateur avec ces mots.",
+  "Read on your PC by Windows, in your Windows languages. Translate opens Bing Translator in your browser.": "Lu sur votre PC par Windows, dans vos langues Windows. Traduire ouvre Bing Traducteur dans votre navigateur.",
+  "Text: {0}": "Texte : {0}",
+  "Label: {0}": "Étiquette : {0}",
+  "Photo": "Photo",
+  "{n0} × {n1} pixels": "{0} × {1} pixels",
+  "to": "à",
+  "Step {n0}": "Étape {0}"
+}

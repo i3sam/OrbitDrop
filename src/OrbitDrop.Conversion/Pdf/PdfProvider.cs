@@ -23,6 +23,50 @@ public sealed class PdfProvider : IOperationProvider
 
     public static bool IsPdf(string path) => Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// A PDF opened for previews (Sign): how many pages it has, and each page as a picture whose longer side is about
+    /// <c>maxSide</c> pixels. Pages are drawn as they're seen (turned pages come out turned), on white.
+    /// </summary>
+    public sealed class Preview
+    {
+        private readonly PdfDocument _document;
+        private Preview(PdfDocument document) => _document = document;
+
+        public int PageCount => (int)_document.PageCount;
+
+        public static async Task<Preview> OpenAsync(string pdf)
+        {
+            return new Preview(await LoadAsync(pdf));
+        }
+
+        /// <summary>The page's shape (width ÷ height) as it's seen.</summary>
+        public double Aspect(int index)
+        {
+            using var page = _document.GetPage((uint)index);
+            return page.Size.Width / Math.Max(1, page.Size.Height);
+        }
+
+        public async Task<BitmapSource> PageAsync(int index, double maxSide)
+        {
+            using var page = _document.GetPage((uint)index);
+            double k = maxSide / Math.Max(page.Size.Width, page.Size.Height);
+            using var stream = new InMemoryRandomAccessStream();
+            await page.RenderToStreamAsync(stream, new PdfPageRenderOptions
+            {
+                DestinationWidth = (uint)Math.Max(1, Math.Round(page.Size.Width * k)),
+                DestinationHeight = (uint)Math.Max(1, Math.Round(page.Size.Height * k)),
+                BitmapEncoderId = Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId,
+            });
+            using var managed = stream.AsStreamForRead();
+            using var copy = new MemoryStream();
+            await managed.CopyToAsync(copy);
+            copy.Position = 0;
+            var frame = BitmapFrame.Create(copy, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            frame.Freeze();
+            return frame;
+        }
+    }
+
     public IEnumerable<OperationDescriptor> GetOperations(FileSet files, OperationMode mode)
     {
         if (files.IsEmpty) yield break;
@@ -128,9 +172,7 @@ public sealed class PdfProvider : IOperationProvider
     /// </summary>
     public static async Task<string> RenderPagesAsync(string pdf, string file, ImageFormat format, OperationContext context, CancellationToken ct)
     {
-        var storage = await StorageFile.GetFileFromPathAsync(pdf);
-        var document = await PdfDocument.LoadFromFileAsync(storage);
-        if (document.IsPasswordProtected) throw new InvalidDataException("This PDF is password-protected.");
+        var document = await LoadAsync(pdf);
         uint count = document.PageCount;
         string ext = format.Extension;
         bool png = format == WicImageCodec.Png;
@@ -183,6 +225,42 @@ public sealed class PdfProvider : IOperationProvider
         return result;
     }
 
+    /// <summary>
+    /// Opens a PDF in Windows' PDF engine. A locked PDF that opens without a password (Windows can't read AES-256 ones)
+    /// is unlocked in memory first; one that needs its password, an empty file or a damaged one throws
+    /// <see cref="InvalidDataException"/> with a message for people.
+    /// </summary>
+    public static async Task<PdfDocument> LoadAsync(string pdf)
+    {
+        PdfDocument document;
+        try
+        {
+            using var access = PdfAccess.Open(pdf);
+            if (access.Unlocked)
+            {
+                using var stream = new InMemoryRandomAccessStream();
+                var writer = stream.AsStreamForWrite();
+                await writer.WriteAsync(File.ReadAllBytes(access.Path));
+                await writer.FlushAsync();
+                stream.Seek(0);
+                document = await PdfDocument.LoadFromStreamAsync(stream);
+            }
+            else document = await PdfDocument.LoadFromFileAsync(await StorageFile.GetFileFromPathAsync(Path.GetFullPath(pdf)));
+        }
+        catch (System.Runtime.InteropServices.COMException ex) { throw new InvalidDataException(WindowsPdfError(ex.HResult), ex); }
+        if (document.IsPasswordProtected) throw new InvalidDataException(PdfAccess.NeedsPassword);
+        return document;
+    }
+
+    /// <summary>What Windows' PDF engine means by its errors (it gives no message for most of them).</summary>
+    public static string WindowsPdfError(int hresult) => unchecked((uint)hresult) switch
+    {
+        0x8007052B => PdfAccess.NeedsPassword,      // ERROR_WRONG_PASSWORD
+        0x80048040 => PdfAccess.Unsupported,        // a lock Windows can't read (AES-256)
+        0x8004808E => PdfAccess.NotAPdf,            // zero length
+        _ => "Windows couldn't open this PDF (it may be damaged).",
+    };
+
     public static string? ValidatePdf(string path)
     {
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -190,8 +268,10 @@ public sealed class PdfProvider : IOperationProvider
         var head = new byte[5];
         fs.ReadExactly(head);
         if (System.Text.Encoding.ASCII.GetString(head) != "%PDF-") return "the output isn't a PDF";
-        fs.Seek(-6, SeekOrigin.End);
-        var tail = new byte[6];
+        // The end marker is near the end, not always last: writers add line breaks after it (PDFium ends with a line break) or padding.
+        int n = (int)Math.Min(1024, fs.Length);
+        fs.Seek(-n, SeekOrigin.End);
+        var tail = new byte[n];
         fs.ReadExactly(tail);
         return System.Text.Encoding.ASCII.GetString(tail).Contains("%%EOF") ? null : "the PDF is incomplete";
     }
@@ -201,7 +281,9 @@ public sealed class PdfProvider : IOperationProvider
         InvalidDataException => ex.Message,
         FileNotFoundException => "The file no longer exists.",
         UnauthorizedAccessException => "Windows denied access (read-only folder or file in use).",
-        _ when ex.HResult == unchecked((int)0x80004005) => "Windows couldn't open this PDF (it may be damaged or encrypted).",
+        System.Runtime.InteropServices.COMException => WindowsPdfError(ex.HResult),
+        _ when ex.HResult == unchecked((int)0x80004005) => "Windows couldn't open this PDF (it may be damaged).",
+        _ when string.IsNullOrWhiteSpace(ex.Message) => "Windows couldn't open this PDF.",
         _ => ex.Message,
     };
 

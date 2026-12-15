@@ -2,10 +2,14 @@ using OrbitDrop.Core;
 
 namespace OrbitDrop.Conversion.Imaging;
 
-/// <summary>Image format conversion: PNG, JPG, WebP, BMP, TIFF, GIF, JFIF ↔ each other (WIC, plus Skia for WebP).</summary>
+/// <summary>
+/// Image format conversion: PNG, JPG, WebP, BMP, TIFF, GIF, JFIF ↔ each other (WIC, plus Skia for WebP); 0.9.4 adds DDS, TGA,
+/// QOI and JPEG 2000 on a "More" slice (Magick.NET), and opens many more (see <see cref="MagickCodec"/>).
+/// </summary>
 public sealed class ImageConversionProvider : IOperationProvider, IEstimatesSize
 {
     public const string ProviderId = "image.convert";
+    public static readonly OperationGroup More = new("image.more-formats", "More", "\uE712"); // public: 1.0.1 ICO (CreatorToolsProvider) sits in it too
     public string Id => ProviderId;
 
     public IEnumerable<OperationDescriptor> GetOperations(FileSet files, OperationMode mode)
@@ -32,12 +36,23 @@ public sealed class ImageConversionProvider : IOperationProvider, IEstimatesSize
                 ProgressTitle: $"Converting to {format.Name}",
                 Order: order);
         }
+        // 0.9.4: game textures and friends, grouped so the wheel stays as it was.
+        order = 50;
+        foreach (var format in WicImageCodec.MoreOutputFormats)
+        {
+            order++;
+            if (sourceFormats.Count == 1 && sourceFormats[0] == format.Name) continue;
+            yield return new OperationDescriptor(
+                Id: $"convert.image.{format.Name.ToLowerInvariant()}", ProviderId: ProviderId, Mode: OperationMode.Convert,
+                Label: format.Name, Glyph: null, DropText: "Convert to %1", DropInsert: format.Name,
+                ProgressTitle: $"Converting to {format.Name}", Order: order, Group: More);
+        }
     }
 
     public Task ExecuteAsync(OperationDescriptor operation, FileSet files, OperationContext context,
         IProgress<FileOutcome> progress, CancellationToken ct)
     {
-        var target = WicImageCodec.OutputFormats.Single(f => operation.Id == $"convert.image.{f.Name.ToLowerInvariant()}");
+        var target = WicImageCodec.OutputFormats.Concat(WicImageCodec.MoreOutputFormats).Single(f => operation.Id == $"convert.image.{f.Name.ToLowerInvariant()}");
         return StaWorker.RunAsync(() =>
         {
             foreach (var file in files)
@@ -86,7 +101,8 @@ public sealed class ImageConversionProvider : IOperationProvider, IEstimatesSize
 
     public IEnumerable<(string Category, string Detail)> DescribeCapabilities()
     {
-        yield return ("Images", string.Join(", ", WicImageCodec.OutputFormats.Select(f => f.Name)) + " (convert between any of these)");
+        yield return ("Images", string.Join(", ", WicImageCodec.OutputFormats.Concat(WicImageCodec.MoreOutputFormats).Select(f => f.Name)) + " (convert between any of these)");
+        yield return ("More images", "Opens " + string.Join(", ", MagickCodec.Inputs.Values.Select(v => v.Name).Distinct()));
     }
 
     public static string Friendly(Exception ex) => ex switch

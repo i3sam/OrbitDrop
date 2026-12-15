@@ -33,26 +33,21 @@ public partial class OnboardingWindow : Window
     public OnboardingWindow(string triggerKey, IGuideAssets? assets = null, string? practiceFolder = null)
     {
         InitializeComponent();
+        WindowGlass.Apply(this); // 1.0: the glass look, like Settings
         _triggerKey = triggerKey;
         _practiceFolder = practiceFolder ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "OrbitDrop guide");
+        // 1.0 (approved: "the setup guide cut to 30 seconds"): the welcome, the two moves, and a go with a real photo.
+        // The tips that were here (groups, keyboard, your own wheel) live in Settings › Tutorials.
         _steps =
         [
             new(GuideScene.Hero, "WELCOME", "Do it right where your files are",
                 $"Convert, compress, edit and share files without opening an app. Drag a file, tap {triggerKey}, let go on what you want. That's the whole idea."),
             new(GuideScene.Drag, "STEP 1", $"Drag a file, then tap {triggerKey}",
-                $"Start dragging any file in File Explorer, on the desktop or in VS Code, and keep holding it. Tap {triggerKey} once (no need to hold it): the wheel opens around your pointer."),
+                $"Start dragging any file and keep holding it. Tap {triggerKey} once: the wheel opens around your pointer."),
             new(GuideScene.Release, "STEP 2", "Let go on what you want",
-                "Move onto an option and release the mouse button. The result appears next to the original, which is never changed. Let go on the centre, or press Esc, to cancel."),
-            new(GuideScene.Modes, "STEP 3", $"Tap {triggerKey} again for more",
-                $"Each tap switches the wheel: Convert (PNG, JPG, PDF, MP3…), Tools (edit, compress, resize, trim…) and Actions (copy to, share, zip, float…)."),
-            new(GuideScene.Groups, "TIP", "Options with dots open into more choices",
-                "Rest on one for a moment and its choices appear; rest on the centre to go back. In a hurry? Let go on it straight away for the most common choice."),
-            new(GuideScene.Keyboard, "TIP", "Prefer the keyboard? Click instead",
-                "Select files in File Explorer, on the desktop or in VS Code, press Ctrl + Alt + Space, then click an option. For Tools and Actions, click the centre of the wheel (or tap Shift, or press the shortcut again). Esc closes it."),
-            new(GuideScene.Customize, "TIP", "Make the wheel yours",
-                "Open Settings → Wheel and you'll see your wheel. Click a slice to hide it (click again to bring it back), drag a slice to move it, then press Save. Reset brings back the original wheel."),
-            new(null, "PRACTICE", "Try it now",
-                $"Drag the photo on the left a little way, tap {triggerKey} while you're still holding it, and let go on JPG. It's a sample file, so nothing of yours is touched."),
+                $"Release on an option and the result appears next to the original, which is never changed. Tap {triggerKey} again for Tools and Actions; Esc cancels."),
+            new(null, "TRY IT", "Try it now",
+                $"Drag the photo on the left a little way, tap {triggerKey} while you're still holding it, and let go on JPG. It's a sample, so nothing of yours is touched. More tips any time in Settings › Tutorials."),
         ];
         Step2Title.Text = $"Tap {triggerKey}";
         foreach (var _ in _steps) Dots.Children.Add(new Ellipse { Height = 6, Margin = new Thickness(3, 0, 3, 0) });
@@ -79,6 +74,13 @@ public partial class OnboardingWindow : Window
     /// <summary>Raised when the user finishes or skips the guide.</summary>
     public event Action? Completed;
 
+    /// <summary>Show "Start with Windows" (on) on the last step: set by the app when OrbitDrop doesn't start with Windows yet.</summary>
+    public bool OfferStartup { get; set; }
+    private bool _startupSeen;
+
+    /// <summary>What was chosen for "Start with Windows" on the last step; null when that step wasn't reached (skipped).</summary>
+    public bool? StartWithWindows => _startupSeen ? StartupBox.IsChecked == true : null;
+
     /// <summary>The content root, for offscreen design-review renders.</summary>
     public FrameworkElement ContentRoot => Root;
 
@@ -100,6 +102,8 @@ public partial class OnboardingWindow : Window
         bool last = _step == _steps.Length - 1;
         BackButton.Visibility = _step == 0 ? Visibility.Hidden : Visibility.Visible;
         SkipButton.Visibility = last ? Visibility.Hidden : Visibility.Visible;
+        StartupRow.Visibility = last && OfferStartup ? Visibility.Visible : Visibility.Collapsed;
+        if (last && OfferStartup) _startupSeen = true;
         NextButton.Content = last ? (_practiceResult is null ? "Finish" : "Done") : _step == 0 ? "Show me" : "Next";
 
         StageHost.Visibility = s.Scene is null ? Visibility.Collapsed : Visibility.Visible;

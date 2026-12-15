@@ -17,5 +17,6 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/IconGen/IconGen.csproj" />
+    <Project Path="tools/LicenseGen/LicenseGen.csproj" />
   </Folder>
 </Solution>

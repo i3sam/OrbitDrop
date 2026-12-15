@@ -176,7 +176,7 @@ public class MetadataEditTests
             string png = Path.ChangeExtension(a, ".png");
             File.Move(a, png);
             var ids = provider.GetOperations(new FileSet([png]), OperationMode.Tools).Select(o => o.Id).ToList();
-            Assert.Equal([MetadataProvider.InfoId, "tool.meta.strip"], ids);
+            Assert.Equal([MetadataProvider.InfoId, "tool.meta.strip", "tool.meta.location"], ids); // PNG can lose its location (0.7.1)
             File.Delete(png);
         }
         finally { File.Delete(a); }

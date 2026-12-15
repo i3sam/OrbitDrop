@@ -1,0 +1,20 @@
+{
+  "Running {0}": "Εκτέλεση {0}",
+  "Stamp": "Σφραγίδα",
+  "{n0} picked": "{0|επιλέχθηκε #|επιλέχθηκαν #}",
+  "{n0} marks": "{0|# σημάδι|# σημάδια}",
+  "Size in pixels": "Μέγεθος σε pixel",
+  "File size (optional)": "Μέγεθος αρχείου (προαιρετικό)",
+  "With a file size, the picture is saved as a JPG, the type forms accept.": "Με μέγεθος αρχείου, η εικόνα αποθηκεύεται ως JPG, τον τύπο που δέχονται οι φόρμες.",
+  "Crop to fill (nothing gets stretched)": "Περικοπή για γέμισμα (τίποτα δεν τεντώνεται)",
+  "Stretch to the exact size": "Τέντωμα στο ακριβές μέγεθος",
+  "Translate": "Μετάφραση",
+  "Read on this PC by Windows. Translate opens Bing Translator in your browser with these words.": "Διαβάστηκε σε αυτόν τον υπολογιστή από τα Windows. Η Μετάφραση ανοίγει τον Bing Translator στο πρόγραμμα περιήγησης με αυτές τις λέξεις.",
+  "Read on your PC by Windows, in your Windows languages. Translate opens Bing Translator in your browser.": "Διαβάζεται στον υπολογιστή σας από τα Windows, στις γλώσσες των Windows σας. Η Μετάφραση ανοίγει τον Bing Translator στο πρόγραμμα περιήγησης.",
+  "Text: {0}": "Κείμενο: {0}",
+  "Label: {0}": "Ετικέτα: {0}",
+  "Photo": "Φωτογραφία",
+  "{n0} × {n1} pixels": "{0} × {1} pixel",
+  "to": "έως",
+  "Step {n0}": "Βήμα {0}"
+}

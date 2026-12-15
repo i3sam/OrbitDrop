@@ -5,7 +5,7 @@
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Icon="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop.ico"
         Background="{DynamicResource Orbit.SurfaceBase}"
-        FontFamily="{StaticResource Orbit.Font.Text}">
+        FontFamily="{DynamicResource Orbit.Font.Text}">
     <Grid x:Name="Root" Margin="40,28,40,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -86,7 +86,14 @@
 
         <!-- Navigation -->
         <DockPanel Grid.Row="2" Margin="0,18,0,0">
-            <Button x:Name="SkipButton" DockPanel.Dock="Left" Content="Skip" Style="{StaticResource Orbit.Button.Link}" Click="OnSkip" VerticalAlignment="Center" />
+            <Grid DockPanel.Dock="Left" VerticalAlignment="Center">
+                <Button x:Name="SkipButton" Content="Skip" Style="{StaticResource Orbit.Button.Link}" Click="OnSkip" VerticalAlignment="Center" HorizontalAlignment="Left" />
+                <!-- The last step: start with Windows, so the wheel, Peek and the keys are there tomorrow too (0.9.6). -->
+                <StackPanel x:Name="StartupRow" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                    <TextBlock Text="Start with Windows" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <CheckBox x:Name="StartupBox" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="True" AutomationProperties.Name="Start OrbitDrop with Windows" />
+                </StackPanel>
+            </Grid>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="BackButton" Content="Back" Style="{StaticResource Orbit.Button.Standard}" MinWidth="88" Margin="0,0,8,0" Click="OnBack" />
                 <Button x:Name="NextButton" Content="Next" Style="{StaticResource Orbit.Button.Accent}" MinWidth="104" Click="OnNext" IsDefault="True" />

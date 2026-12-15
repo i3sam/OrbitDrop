@@ -72,6 +72,6 @@ public static class KeyCombo
     public static string? Normalize(string? text) => TryParse(text, out uint m, out uint k) ? Format(m, k) : null;
 
     /// <summary>For people: "Ctrl + Alt + Space".</summary>
-    public static string Display(string text) => text.Replace("+", " + ")
+    public static string Display(string? text) => string.IsNullOrEmpty(text) ? "Off" : text.Replace("+", " + ")
         .Replace("Mouse4", "Mouse back button").Replace("Mouse5", "Mouse forward button").Replace("MiddleClick", "Middle click");
 }

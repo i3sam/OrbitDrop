@@ -115,10 +115,10 @@ public sealed class PrintProvider : IOperationProvider
             if (!IsPdf(file)) { pages.Add(new PageSource(file, null, 0)); continue; }
             try
             {
-                var pdf = await PdfDocument.LoadFromFileAsync(await StorageFile.GetFileFromPathAsync(file));
-                if (pdf.IsPasswordProtected) { failed[file] = "This PDF is password-protected."; continue; }
+                var pdf = await OrbitDrop.Conversion.Pdf.PdfProvider.LoadAsync(file);
                 for (uint i = 0; i < pdf.PageCount; i++) pages.Add(new PageSource(file, pdf, i));
             }
+            catch (InvalidDataException ex) { failed[file] = ex.Message; }
             catch (Exception ex) when (ex is not OperationCanceledException) { failed[file] = "Windows couldn't open this PDF."; }
         }
         return new PrintJob(pages, failed);

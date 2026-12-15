@@ -61,4 +61,5 @@ public sealed class KeyComboTests
         Assert.False(KeyCombo.IsMouse("Ctrl+Alt+M"));
         Assert.Equal("Ctrl + Mouse forward button", KeyCombo.Display("Ctrl+Mouse5"));
     }
+
 }

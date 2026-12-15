@@ -45,6 +45,13 @@ internal static class WheelCatalogBuilder
         return result;
     }
 
+    private static string Real(string dir, string name)
+    {
+        string p = Path.Combine(dir, name);
+        if (!File.Exists(p)) File.WriteAllBytes(p, []);
+        return p;
+    }
+
     private static List<WheelModeSection> Entries(OperationRegistry registry, Sample sample, Func<string, string> real)
     {
         var modes = new List<WheelModeSection>();

@@ -1,0 +1,21 @@
+{
+  "// 1.0.4": "Second sweep: the Editor, the PDF editor, gifts, custom actions and tutorial steps.",
+  "Running {0}": "Executando {0}",
+  "Stamp": "Carimbo",
+  "{n0} picked": "{0|# escolhida|# escolhidas}",
+  "{n0} marks": "{0|# marcação|# marcações}",
+  "Size in pixels": "Tamanho em pixels",
+  "File size (optional)": "Tamanho do arquivo (opcional)",
+  "With a file size, the picture is saved as a JPG, the type forms accept.": "Com um tamanho de arquivo, a imagem é salva como JPG, o tipo que os formulários aceitam.",
+  "Crop to fill (nothing gets stretched)": "Recortar para preencher (nada fica esticado)",
+  "Stretch to the exact size": "Esticar até o tamanho exato",
+  "Translate": "Traduzir",
+  "Read on this PC by Windows. Translate opens Bing Translator in your browser with these words.": "Lido neste PC pelo Windows. Traduzir abre o Bing Tradutor no seu navegador com estas palavras.",
+  "Read on your PC by Windows, in your Windows languages. Translate opens Bing Translator in your browser.": "Lido no seu PC pelo Windows, nos idiomas do seu Windows. Traduzir abre o Bing Tradutor no seu navegador.",
+  "Text: {0}": "Texto: {0}",
+  "Label: {0}": "Etiqueta: {0}",
+  "Photo": "Foto",
+  "{n0} × {n1} pixels": "{0} × {1} pixels",
+  "to": "até",
+  "Step {n0}": "Passo {0}"
+}

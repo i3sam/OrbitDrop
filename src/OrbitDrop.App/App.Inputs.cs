@@ -2,8 +2,6 @@ using System.Windows;
 using OrbitDrop.Core;
 using OrbitDrop.Infrastructure;
 using OrbitDrop.Tools;
-using OrbitDrop.Tools.Metadata;
-using OrbitDrop.UI.Metadata;
 using OrbitDrop.Windows.Interop;
 using OrbitDrop.Windows.Shell;
 
@@ -14,55 +12,59 @@ public partial class App
 {
     private void RegisterInputs()
     {
-        _inputs.Register(MetadataProvider.InfoId, AskMetadataAsync);
-        _inputs.Register(ImageToolsProvider.EditId, AskPhotoEditAsync);
+        _inputs.Register(ImageToolsProvider.EditId, AskSmallPhotoEditAsync);
+        _inputs.Register(OrbitDrop.Tools.Metadata.MetadataProvider.InfoId, AskMetadataAsync);
         _inputs.Register(OrbitDrop.Conversion.Media.MediaFoundationProvider.TrimId, AskTrimAsync);
+        _inputs.Register(ImageToolsProvider.ExactId, (op, files, _) => AskExactSizeAsync(files));
+        _inputs.Register(FileUsersProvider.WhoId, (op, files, _) => ShowWhoIsUsingAsync(files)); // 1.0.5
         _inputs.Register(FileActionsProvider.CopyToPrefix + FileActionsProvider.ChooseSuffix, (op, files, _) => AskFolderAsync("Copy to", files));
         _inputs.Register(FileActionsProvider.MoveToPrefix + FileActionsProvider.ChooseSuffix, (op, files, _) => AskFolderAsync("Move to", files));
-        // A crowned Premium tool (or a third of your own actions): how to get it, on the website, about that tool.
-        _inputs.Register(OperationRegistry.LockedPrefix, (op, files, _) =>
-        {
-            OpenUpgradePage(op.Id[OperationRegistry.LockedPrefix.Length..], op.Label);
-            return Task.FromResult<(bool, object?)>((false, null));
-        });
     }
 
-    /// <summary>The website's guide to the Store version, about what was tried (no external payment: it leads to the Store).</summary>
-    private const string UpgradePage = "https://orbitdrop.essam.biz/upgrade";
 
-    private static void OpenUpgradePage(string optionId, string label)
+    /// <summary>Before 1.0: the small photo editor; the edited full-resolution bitmap became the job's input.</summary>
+    /// <summary>Info: the file's details (title, author, date taken…) in a window, to read or change.</summary>
+    private async Task<(bool, object?)> AskMetadataAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
     {
-        string query = optionId.StartsWith(CustomActionsProvider.Prefix, StringComparison.Ordinal)
-            ? $"reason=actions&used={CustomAction.FreeActions}&limit={CustomAction.FreeActions}"
-            : $"tool={Uri.EscapeDataString(optionId)}&name={Uri.EscapeDataString(label)}";
-        Log.Info($"Upgrade page for {optionId}");
-        UpdateManager.OpenUrl($"{UpgradePage}?{query}&from=github");
+        var snapshot = await OrbitDrop.Tools.Metadata.FileProperties.ReadAsync(files[0]);
+        var window = new OrbitDrop.UI.Metadata.MetadataWindow(snapshot);
+        ShowInFront(window);
+        var edit = await window.Result;
+        return edit is { IsEmpty: false } ? (true, edit) : (false, null);
     }
 
-    /// <summary>About › Switch to the Microsoft Store version: install it, then hand over (see <see cref="StoreSwitch"/>).</summary>
-    public void SwitchToStore()
-    {
-        Log.Info("Switch to the Store version: asked");
-        bool portable = !File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
-        ShowInFront(new OrbitDrop.UI.Settings.SwitchWindow(
-            install: (progress, ct) => StoreSwitch.InstallAsync(progress, ct),
-            handOver: () => { SaveNow(); StoreSwitch.HandOver(_paths); Quit(); },
-            openStorePage: () => UpdateManager.OpenUrl(StoreSwitch.StorePage),
-            portable));
-    }
-
-    /// <summary>Settings › Your actions › Add, past the free ones: the upgrade guide, saying so.</summary>
-    public void ShowActionsUpgrade() => OpenUpgradePage(CustomActionsProvider.Prefix, "");
-
-    /// <summary>Opens the photo editor; the edited full-resolution bitmap becomes the job's input.</summary>
-    private async Task<(bool, object?)> AskPhotoEditAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
+    private async Task<(bool, object?)> AskSmallPhotoEditAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
     {
         var image = OrbitDrop.Conversion.Imaging.WicImageCodec.Load(files[0]); // upright, BGRA32
-        var editor = new OrbitDrop.UI.Editor.PhotoEditorWindow(image, Path.GetFileName(files[0]));
+        var editor = new OrbitDrop.UI.Editor.PhotoEditorWindow(image, Path.GetFileName(files[0]), _settings.ArrowHeadAtStart);
         ShowInFront(editor);
         var edited = await editor.Result;
+        if (editor.ArrowHeadAtStart != _settings.ArrowHeadAtStart) Update(s => s.ArrowHeadAtStart = editor.ArrowHeadAtStart);
         return edited is null ? (false, null) : (true, edited);
     }
+
+
+
+
+
+
+
+
+
+    /// <summary>1.0 · Resize › Exact size…: pixels and a KB range; the last numbers come back next time.</summary>
+    private async Task<(bool, object?)> AskExactSizeAsync(FileSet files)
+    {
+        (int, int)? original = null;
+        try { var (w, h) = OrbitDrop.Conversion.Imaging.SizeEstimate.Dimensions(files[0]); if (w > 0 && h > 0) original = (w, h); } catch { /* unreadable: no reference size */ }
+        var window = new OrbitDrop.UI.Inputs.ExactSizeWindow(files.Count, original, ExactSize.Parse(_settings.LastExactSize));
+        ShowInFront(window);
+        var size = await window.Result;
+        if (size is null) return (false, null);
+        Update(s => s.LastExactSize = size.Save());
+        return (true, size);
+    }
+
+
 
     /// <summary>Opens the Trim window; the chosen range becomes the job's input.</summary>
     private async Task<(bool, object?)> AskTrimAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
@@ -137,18 +139,33 @@ public partial class App
 
     private async void OnHotkey()
     {
-        if (Paused || _readingSelection) return;
+        if (Quiet || _readingSelection) return;
         if (_interaction?.CycleIfOpenFromKeyboard() == true) return; // pressed again: next mode
-        IReadOnlyList<string> files = ExplorerSelection.FromForegroundWindow();
-        Log.Info($"Keyboard shortcut: {ExplorerSelection.LastResult}");
+        IReadOnlyList<string>? pointed = null;
+        if (_settings.PointAtFile)
+        {
+            _readingSelection = true;
+            try { pointed = await PointedFilesAsync("Keyboard shortcut"); }
+            finally { _readingSelection = false; }
+            if (Quiet || _interaction?.IsActive == true) return; // something else opened meanwhile
+        }
+        IReadOnlyList<string> files = pointed ?? ExplorerSelection.FromForegroundWindow();
+        if (pointed is null) Log.Info($"Keyboard shortcut: {ExplorerSelection.LastResult}");
         if (files.Count == 0 && ExplorerSelection.LastWasExplorerView && _messages is not null)
         {
             // Gallery, Home and other views that aren't a folder keep their selection to themselves: copy it.
             _readingSelection = true;
-            try { files = await VsCodeSelection.ReadExplorerCopyAsync(_messages.Handle); }
+            bool likely = true;
+            try
+            {
+                // Ctrl + C only copies files while the keyboard is on one. When it isn't, the copy is given a moment,
+                // not a second.
+                likely = await ExplorerPointer.KeyboardOnAnItemAsync() != false;
+                files = await VsCodeSelection.ReadExplorerCopyAsync(_messages.Handle, likely);
+            }
             catch (Exception ex) { Log.Warn($"Reading the File Explorer selection with Ctrl+C failed: {ex.Message}"); }
             finally { _readingSelection = false; }
-            Log.Info($"Keyboard shortcut: File Explorer view without a folder (Gallery, Home…), copied {files.Count} item(s)");
+            Log.Info($"Keyboard shortcut: File Explorer view without a folder (Gallery, Home…), copied {files.Count} item(s){(likely ? "" : " (the keyboard wasn't on a file: short wait)")}");
         }
         bool vsCode = files.Count == 0 && _messages is not null && VsCodeSelection.IsForeground(out _);
         if (vsCode)
@@ -167,45 +184,61 @@ public partial class App
         }
         if (files.Count == 0)
         {
-            _toasts.ShowMessage(OrbitDrop.UI.Toasts.ToastKind.Info, "Select files first",
-                vsCode ? $"Select files in VS Code's Explorer (or open a file), then press {ShortcutName}."
-                : _settings.UseClipboard ? $"Select files in File Explorer, on the desktop or in VS Code, or copy an image, then press {ShortcutName}."
-                : $"Select files in File Explorer, on the desktop or in VS Code, then press {ShortcutName}.",
-                ScreenInfo.CursorPosition);
+            // A quiet hint by the pointer, not a notification (0.9.2: "I REALLY hate the constant notifications").
+            OrbitDrop.UI.Launcher.PointerHint.Show(vsCode ? "Select files in VS Code's Explorer first"
+                : _settings.UseClipboard ? "Select files first (or copy an image)" : "Select files first");
+            Log.Info("Keyboard shortcut: nothing selected (hint by the pointer)");
             return;
         }
         _interaction?.OpenForSelection(new FileSet(files));
     }
 
+    /// <summary>
+    /// "Use the file under the pointer" (Settings › Shortcuts): the file the pointer rests on in File Explorer or on the
+    /// desktop is selected first, as a click would do (one of several selected files leaves them all selected), and
+    /// that window's selection is what the key works on. Null when the setting is off or the pointer isn't on a file:
+    /// the selection in the window in front is used, as always.
+    /// </summary>
+    private async Task<IReadOnlyList<string>?> PointedFilesAsync(string what)
+    {
+        if (!_settings.PointAtFile) return null;
+        try
+        {
+            var pick = await ExplorerPointer.PickAsync();
+            if (pick is null) { Log.Info($"{what}: {ExplorerPointer.LastResult}; using what's selected"); return null; }
+            var files = ExplorerSelection.FromWindow(pick.Window);
+            Log.Info($"{what}: {ExplorerPointer.LastResult} ({ExplorerSelection.LastResult})");
+            // A view that isn't a folder (Gallery) only shares its selection through Ctrl + C, which goes to the window in front.
+            if (files.Count == 0 && pick.Window != GetForegroundWindow()) return null;
+            return files;
+        }
+        catch (Exception ex) { Log.Warn($"{what}: couldn't use the file under the pointer: {ex.Message}"); return null; }
+    }
+
     /// <summary>"OrbitDrop" in File Explorer's right-click menu (Settings → Shortcuts): registered or removed to match.</summary>
     private void ApplyContextMenu()
     {
+        if (_testProfile) { Log.Info("Right-click menu left as it is (test profile)"); return; }
         string version = $"{UpdateManager.Current.Major}.{UpdateManager.Current.Minor}.{UpdateManager.Current.Patch}";
-        bool ok = ContextMenu.Apply(_settings.ContextMenu, AppPackage.IsPackaged, AppContext.BaseDirectory, version);
+        bool ok = ContextMenu.Apply(_settings.ContextMenu, AppPackage.IsPackaged, AppContext.BaseDirectory, version,
+            Loc.Translated ? Loc.T("Lock with OrbitDrop") : null, Loc.Translated ? Loc.T("Edit with OrbitDrop") : null);
         Log.Info($"Right-click menu {(_settings.ContextMenu ? "on" : "off")}{(ok ? "" : " (couldn't update the registration)")}");
     }
 
     /// <summary>The right-click menu sent files (WM_COPYDATA, checked by <see cref="ContextMenu.TryReadFiles"/>): open the wheel for them.</summary>
     private bool OnShellMessage(int msg, IntPtr wParam, IntPtr lParam)
     {
-        if (ContextMenu.TryReadFiles(msg, lParam) is not { } files) return false;
+        if (ContextMenu.TryReadFiles(msg, lParam, out int kind) is not { } files) return false;
         Log.Info($"Right-click menu: {files.Count} item(s)");
-        if (files.Count > 0 && !Paused) Dispatcher.BeginInvoke(() => _interaction?.OpenForSelection(new FileSet(files)));
+ if (files.Count > 0 && !Quiet) Dispatcher.BeginInvoke(() => _interaction?.OpenForSelection(new FileSet(files)));
         return true;
     }
+
 
     /// <summary>Puts a Copy to / Move to destination at the top of the recent folders.</summary>
     private void RememberFolder(string folder) =>
         Dispatcher.BeginInvoke(() => Update(s => s.RecentFolders = [folder, .. s.RecentFolders]));
 
-    private async Task<(bool, object?)> AskMetadataAsync(OperationDescriptor op, FileSet files, Win32.POINT anchor)
-    {
-        var snapshot = await FileProperties.ReadAsync(files[0]);
-        var window = new MetadataWindow(snapshot);
-        ShowInFront(window);
-        var edit = await window.Result;
-        return edit is { IsEmpty: false } ? (true, edit) : (false, null);
-    }
 
     /// <summary>
     /// Shows a window centred on the screen and brings it forward. OrbitDrop runs in the background, so Windows
@@ -215,6 +248,7 @@ public partial class App
     {
         window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         window.Show();
+        OnPointerMonitor(window, keepIfThere: false); // on the screen the person is using
         window.Topmost = true;
         window.Activate();
         window.Topmost = false;

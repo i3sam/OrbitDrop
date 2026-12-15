@@ -1,0 +1,23 @@
+{
+  "Paper": "ورق",
+  "Who's using it?": "من يستخدمه؟",
+  "See which app has it open": "اعرف أي تطبيق يفتحه",
+  "Looking": "جارٍ البحث",
+  "Checked": "تم الفحص",
+  "Asking Windows which apps have it open…": "جارٍ سؤال Windows عن التطبيقات التي تفتحه…",
+  "Nothing is using it": "لا شيء يستخدمه",
+  "No app has {0} open right now. You can move, rename or delete it.": "لا يوجد تطبيق يفتح {0} الآن. يمكنك نقله أو إعادة تسميته أو حذفه.",
+  "File Explorer": "مستكشف الملفات",
+  "Close it, then try again. If it asks to save, save first.": "أغلقه ثم حاول مرة أخرى. إن طلب الحفظ، احفظ أولًا.",
+  "File Explorer is showing a preview of it. Close the preview pane (Alt + P) or that folder's window, then try again.": "مستكشف الملفات يعرض معاينة له. أغلق جزء المعاينة (Alt + P) أو نافذة ذلك المجلد، ثم حاول مرة أخرى.",
+  "File Explorer is also showing a preview of it (Alt + P closes the preview pane).": "ويعرض مستكشف الملفات معاينة له أيضًا (Alt + P يغلق جزء المعاينة).",
+  "Used by {0}": "يستخدمه {0}",
+  "Close {0}": "إغلاق {0}",
+  "{0} is still open": "{0} ما زال مفتوحًا",
+  "It may be asking you to save. Answer it, or force it closed (anything not saved in it is lost).": "قد يطلب منك الحفظ. أجبه، أو أغلقه بالقوة (يضيع كل ما لم يُحفظ فيه).",
+  "It has no window to close. Force it closed to let go of the file (anything not saved in it is lost).": "ليست له نافذة لإغلاقها. أغلقه بالقوة ليُفلت الملف (يضيع كل ما لم يُحفظ فيه).",
+  "Show it": "أظهره",
+  "Force close": "إغلاق بالقوة",
+  "See which app has a file open when Windows says it's in use, and close it": "اعرف أي تطبيق يفتح ملفًا عندما يقول Windows إنه قيد الاستخدام، وأغلقه",
+  "Before": "قبل"
+}

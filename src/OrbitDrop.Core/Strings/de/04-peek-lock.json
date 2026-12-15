@@ -1,0 +1,19 @@
+{
+  "Peek": "Peek",
+  "Compare": "Vergleichen",
+  "Enter to open": "Enter zum Öffnen",
+  "{n0} pages": "{0|# Seite|# Seiten}",
+  "{n0} lines": "{0|# Zeile|# Zeilen}",
+  "{n0} files inside": "{0|# Datei darin|# Dateien darin}",
+  "{0} unzipped": "{0} entpackt",
+  "{n0} items": "{0|# Element|# Elemente}",
+  "1 item": "1 Element",
+  "{n0} bytes": "{0|# Byte|# Bytes}",
+  "This file is empty": "Diese Datei ist leer",
+  "Same": "Gleich",
+  "Lock with OrbitDrop": "Mit OrbitDrop sperren",
+  "Lock": "Sperren",
+  "Unlock": "Entsperren",
+  "Open {0}": "{0} öffnen",
+  "Put back": "Wiederherstellen"
+}

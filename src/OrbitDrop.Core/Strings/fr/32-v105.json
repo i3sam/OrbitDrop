@@ -1,0 +1,23 @@
+{
+  "Paper": "Papier",
+  "Who's using it?": "Qui l'utilise ?",
+  "See which app has it open": "Voir quelle application l'a ouvert",
+  "Looking": "Recherche",
+  "Checked": "Vérifié",
+  "Asking Windows which apps have it open…": "Windows indique quelles applications l'ont ouvert…",
+  "Nothing is using it": "Rien ne l'utilise",
+  "No app has {0} open right now. You can move, rename or delete it.": "Aucune application n'a {0} ouvert pour l'instant. Vous pouvez le déplacer, le renommer ou le supprimer.",
+  "File Explorer": "Explorateur de fichiers",
+  "Close it, then try again. If it asks to save, save first.": "Fermez-la, puis réessayez. Si elle demande d'enregistrer, enregistrez d'abord.",
+  "File Explorer is showing a preview of it. Close the preview pane (Alt + P) or that folder's window, then try again.": "L'Explorateur de fichiers en affiche un aperçu. Fermez le volet de visualisation (Alt + P) ou la fenêtre de ce dossier, puis réessayez.",
+  "File Explorer is also showing a preview of it (Alt + P closes the preview pane).": "L'Explorateur de fichiers en affiche aussi un aperçu (Alt + P ferme le volet de visualisation).",
+  "Used by {0}": "Utilisé par {0}",
+  "Close {0}": "Fermer {0}",
+  "{0} is still open": "{0} est toujours ouvert",
+  "It may be asking you to save. Answer it, or force it closed (anything not saved in it is lost).": "Elle vous demande peut-être d'enregistrer. Répondez-lui, ou forcez la fermeture (tout ce qui n'y est pas enregistré est perdu).",
+  "It has no window to close. Force it closed to let go of the file (anything not saved in it is lost).": "Elle n'a pas de fenêtre à fermer. Forcez la fermeture pour libérer le fichier (tout ce qui n'y est pas enregistré est perdu).",
+  "Show it": "L'afficher",
+  "Force close": "Forcer la fermeture",
+  "See which app has a file open when Windows says it's in use, and close it": "Voir quelle application a ouvert un fichier quand Windows dit qu'il est utilisé, et la fermer",
+  "Before": "Avant"
+}

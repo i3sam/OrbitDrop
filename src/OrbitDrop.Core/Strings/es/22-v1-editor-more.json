@@ -1,0 +1,23 @@
+{
+  "Couldn't save": "No se pudo guardar",
+  "Wallpaper": "Fondo de pantalla",
+  "now": "ahora",
+  "frames": "fotogramas",
+  "Pictures": "Imágenes",
+  "Music": "Música",
+  "All files": "Todos los archivos",
+  "Glass look": "Efecto cristal",
+  "Your desktop shows through Settings and OrbitDrop's windows, softly blurred. Turn it off for a plain background. Also follows Windows' 'Transparency effects' setting.": "Tu escritorio se ve a través de Configuración y las ventanas de OrbitDrop, suavemente desenfocado. Desactívalo para un fondo liso. También sigue el ajuste «Efectos de transparencia» de Windows.",
+  "Back {0}": "Vuelve {0}",
+  "Hex": "Hex",
+  "{0} words": "{0} palabras",
+  "{0} characters": "{0} caracteres",
+  "lowercase": "minúsculas",
+  "QR code": "Código QR",
+  "just now": "ahora mismo",
+  "{0} h ago": "hace {0} h",
+  "{0}% smaller": "{0} % más ligero",
+  "Closed {0}": "{0} cerrado",
+  "Select": "Seleccionar",
+  "Quality": "Calidad"
+}

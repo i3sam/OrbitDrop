@@ -17,7 +17,11 @@ public static class WebpCodec
         var info = new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Unpremul);
         using var skImage = SKImage.FromPixelCopy(info, WicImageCodec.Pixels(bgra), w * 4)
             ?? throw new InvalidDataException("The image couldn't be prepared for WebP.");
-        using var data = skImage.Encode(SKEncodedImageFormat.Webp, Math.Clamp(quality, 1, 100))
+        // Icons, sprites and other small pictures (up to 256 × 256): lossless. Lossy WebP smudged their hard pixel edges
+        // into neighbouring colours (a 24 × 24 Steam icon came out blotchy), and lossless is about as small at that size.
+        using var data = (w * h <= 256 * 256
+                ? skImage.PeekPixels()?.Encode(new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossless, 75))
+                : skImage.Encode(SKEncodedImageFormat.Webp, Math.Clamp(quality, 1, 100)))
             ?? throw new InvalidDataException("The WebP encoder failed.");
         data.SaveTo(stream);
     }

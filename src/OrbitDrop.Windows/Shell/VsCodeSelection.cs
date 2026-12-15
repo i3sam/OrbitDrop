@@ -40,14 +40,50 @@ public static class VsCodeSelection
     /// Ctrl+C copies the selected files there as everywhere. OrbitDrop presses it, reads the file list, and puts the
     /// clipboard back exactly as it was.
     /// </summary>
-    public static Task<IReadOnlyList<string>> ReadExplorerCopyAsync(IntPtr clipboardOwner) =>
-        CopyAndReadAsync(clipboardOwner, [VK_CONTROL, 0x43], ReadFileList);
+    /// <param name="likely">
+    /// False when the keyboard isn't on a file there (<see cref="ExplorerPointer.KeyboardOnAnItemAsync"/>), so a copy is
+    /// unlikely: the wait for it is then kept short. With nothing selected, the full wait was about a second of nothing
+    /// before the Dock opened ("One key for everything" on File Explorer's Home page).
+    /// </param>
+    public static Task<IReadOnlyList<string>> ReadExplorerCopyAsync(IntPtr clipboardOwner, bool likely = true) =>
+        CopyAndReadAsync(clipboardOwner, [VK_CONTROL, 0x43], ReadFileList, likely ? 60 : 10);
+
+    /// <summary>
+    /// 1.0 · The Text wheel: the text selected in whatever app is in front (a web page, a PDF, a chat, Word). OrbitDrop
+    /// presses Ctrl+C, reads the text, and puts the clipboard back exactly as it was. Null when nothing was copied.
+    /// </summary>
+    public static async Task<string?> ReadSelectedTextAsync(IntPtr clipboardOwner)
+    {
+        string? text = null;
+        await CopyAndReadAsync(clipboardOwner, [VK_CONTROL, 0x43], owner => { text = ReadText(owner); return []; }, 30);
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+
+    /// <summary>
+    /// 1.0 · The Text wheel: types <paramref name="text"/> over the selection in the app in front (it pastes it with
+    /// Ctrl+V), then puts the clipboard back as it was. False when the clipboard couldn't be used.
+    /// </summary>
+    public static async Task<bool> PasteTextAsync(IntPtr clipboardOwner, string text)
+    {
+        for (int i = 0; i < 100 && ModifiersDown(); i++) await Task.Delay(15);
+        var saved = Snapshot(clipboardOwner);
+        if (saved is null || !ClipboardText.TrySet(text)) return false;
+        try
+        {
+            await Task.Delay(40);
+            Press([VK_CONTROL, 0x56]); // Ctrl+V
+            await Task.Delay(350); // the app reads the clipboard while it pastes
+        }
+        finally { Restore(clipboardOwner, saved); }
+        return true;
+    }
 
     /// <summary>
     /// Presses <paramref name="keys"/> (an app's own copy command) once the user has let go of the shortcut, reads what
     /// it copied with <paramref name="read"/>, and restores the clipboard. Only paths that exist are returned.
     /// </summary>
-    private static async Task<IReadOnlyList<string>> CopyAndReadAsync(IntPtr clipboardOwner, ushort[] keys, Func<IntPtr, List<string>> read)
+    /// <param name="tries">How many times (about 15 ms apart) to look for the copy before giving up.</param>
+    private static async Task<IReadOnlyList<string>> CopyAndReadAsync(IntPtr clipboardOwner, ushort[] keys, Func<IntPtr, List<string>> read, int tries = 60)
     {
         // Let go of the shortcut first, so the app sees exactly its copy keys.
         for (int i = 0; i < 100 && ModifiersDown(); i++) await Task.Delay(15);
@@ -59,7 +95,7 @@ public static class VsCodeSelection
         try
         {
             Press(keys);
-            for (int i = 0; i < 60 && GetClipboardSequenceNumber() == before; i++) await Task.Delay(15);
+            for (int i = 0; i < tries && GetClipboardSequenceNumber() == before; i++) await Task.Delay(15);
             if (GetClipboardSequenceNumber() == before) return [];
             await Task.Delay(30); // let the app finish writing
             return read(clipboardOwner).Where(l => Path.IsPathFullyQualified(l) && (File.Exists(l) || Directory.Exists(l)))

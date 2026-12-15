@@ -7,6 +7,16 @@ namespace OrbitDrop.Conversion.Documents;
 
 public enum DocumentKind { Text, Sheet, Slides, Drawing, Pdf }
 
+/// <summary>Word (or Excel, PowerPoint) started, then closed or crashed while converting the file (twice).</summary>
+public sealed class OfficeClosedException(string app, COMException inner)
+    : Exception($"{app} closed while it was converting this file (Windows error 0x{inner.HResult:X8}). This is usually an add-in or a "
+        + $"stuck {app} in the background: close every {app} window (in Task Manager too, if one is listed), then try again. If it "
+        + $"keeps happening, open the file in {app} yourself to check it opens, or repair Office (Settings › Apps › Microsoft 365 › "
+        + "Modify › Quick Repair).", inner)
+{
+    public string App { get; } = app;
+}
+
 /// <summary>Windows couldn't start Word, Excel or PowerPoint to do the conversion (twice).</summary>
 public sealed class OfficeWontStartException(string app, COMException inner)
     : Exception($"{app} didn't start (Windows error 0x{inner.HResult:X8}). This usually means {app} is waiting on a message: open {app} once, "
@@ -107,7 +117,16 @@ public sealed class DocumentEngines : IDisposable
         string dir = Path.Combine(_temp, (++_jobs).ToString());
         Directory.CreateDirectory(dir);
         string input = Path.Combine(dir, "source" + Path.GetExtension(file).ToLowerInvariant());
-        File.Copy(file, input);
+        if (kind == DocumentKind.Pdf)
+        {
+            // Word can't open a locked PDF (it calls it corrupted), nor can LibreOffice: give them an unlocked copy. A PDF
+            // that needs its password, an empty file or a damaged one stops here with a clear message.
+            Pdf.PdfAccess? access = null;
+            try { access = Pdf.PdfAccess.Open(file); }
+            catch (InvalidDataException ex) when (ex.Message == Pdf.PdfAccess.Damaged) { /* Word repairs some damaged PDFs: let it try */ }
+            using (access) File.Copy(access?.Path ?? file, input);
+        }
+        else File.Copy(file, input);
         string output = Path.Combine(dir, "source" + extension); // LibreOffice names it after the input, too
 
         string? office = kind switch
@@ -128,17 +147,22 @@ public sealed class DocumentEngines : IDisposable
 
         if (office is not null)
         {
-            Task WithOffice() => StaWorker.RunAsync(() => ConvertWithOffice(office, kind, input, output), "OrbitDrop Office");
-            try { await WithOffice(); }
-            catch (COMException first) when (WontStart(first))
+            Task WithOffice(bool secondWay) => OfficeWatch.RunAsync(office, () => ConvertWithOffice(office, kind, input, output, secondWay), "OrbitDrop Office", ct);
+            try { await WithOffice(false); }
+            catch (COMException first) when (WontStart(first) || Closed(first))
             {
-                // Word (or Excel, PowerPoint) didn't start. Often it's only slow the first time (an update, a cold
-                // start), so once more after a moment; then LibreOffice if it's here; then say what usually causes it.
+                // Word (or Excel, PowerPoint) didn't start, or closed halfway. Often it's only slow the first time (an
+                // update, a cold start) or a one-off crash, so once more after a moment with a fresh copy of the app (and,
+                // when it crashed, saving the PDF the other way Word offers); then LibreOffice if it's here; then say
+                // what usually causes it.
+                TryDelete(output);
                 await Task.Delay(TimeSpan.FromSeconds(3), ct);
-                try { await WithOffice(); }
-                catch (COMException again) when (WontStart(again))
+                try { await WithOffice(Closed(first)); }
+                catch (COMException again) when (WontStart(again) || Closed(again))
                 {
+                    TryDelete(output);
                     if (LibreOffice.Value is { } soffice) await WithLibreOffice(soffice);
+                    else if (Closed(again)) throw new OfficeClosedException(AppName(office), again);
                     else throw new OfficeWontStartException(AppName(office), again);
                 }
             }
@@ -157,6 +181,18 @@ public sealed class DocumentEngines : IDisposable
         or 0x80010001 or 0x8001010A // busy: it's showing a message
         or 0x800706BA or 0x800706BE; // it closed while starting
 
+    /// <summary>Errors that mean the Office app went away in the middle of the job (it crashed, or something closed it).</summary>
+    public static bool Closed(COMException ex) => (uint)ex.HResult is
+        0x80010108    // RPC_E_DISCONNECTED: "the object invoked has disconnected from its clients"
+        or 0x80010105 // RPC_E_SERVERFAULT: it crashed inside the call
+        or 0x800706BE or 0x800706BA // the call failed / the app is gone
+        or 0x80010012; // RPC_E_SERVER_DIED_DNE
+
+    private static void TryDelete(string file)
+    {
+        try { if (File.Exists(file)) File.Delete(file); } catch { /* a crashed app may still hold it */ }
+    }
+
     private static string AppName(string progId) => progId.Split('.')[0];
 
     private static string LibreOfficeFilter(string extension) => extension switch
@@ -169,7 +205,8 @@ public sealed class DocumentEngines : IDisposable
 
     // ------------------------------------------------------------------ Microsoft Office (late-bound COM, on an STA thread)
 
-    private static void ConvertWithOffice(string progId, DocumentKind kind, string file, string output)
+    /// <param name="secondWay">After a crash: Word saves the PDF with Save As (its other PDF writer) instead of Export.</param>
+    private static void ConvertWithOffice(string progId, DocumentKind kind, string file, string output, bool secondWay = false)
     {
         bool pdf = output.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
         // PowerPoint runs as one shared instance: if the user has it open, leave it running afterwards.
@@ -184,10 +221,13 @@ public sealed class DocumentEngines : IDisposable
                     dynamic doc = app.Documents.Open(file, false, true, false, NoPassword); // ConfirmConversions, ReadOnly, AddToRecentFiles
                     try
                     {
-                        if (pdf) doc.ExportAsFixedFormat(output, 17); // wdExportFormatPDF
-                        else doc.SaveAs2(output, 16);                   // wdFormatDocumentDefault (.docx)
+                        if (pdf && !secondWay)
+                            ExportOr(() => doc.ExportAsFixedFormat(output, 17),                    // wdExportFormatPDF
+                                () => { TryDelete(output); doc.SaveAs2(output, 17); });            // wdFormatPDF
+                        else if (pdf) doc.SaveAs2(output, 17);                      // wdFormatPDF
+                        else doc.SaveAs2(output, 16);                               // wdFormatDocumentDefault (.docx)
                     }
-                    finally { doc.Close(0); Release(doc); }
+                    finally { CloseQuietly(() => doc.Close(0)); Release(doc); }
                     break;
 
                 case DocumentKind.Sheet:
@@ -198,13 +238,13 @@ public sealed class DocumentEngines : IDisposable
                         if (pdf) book.ExportAsFixedFormat(0, output); // xlTypePDF
                         else book.SaveAs(output, 51);                  // xlOpenXMLWorkbook (.xlsx)
                     }
-                    finally { book.Close(false); Release(book); }
+                    finally { CloseQuietly(() => book.Close(false)); Release(book); }
                     break;
 
                 case DocumentKind.Slides:
                     dynamic deck = app.Presentations.Open(file, -1, 0, 0); // ReadOnly, not Untitled, no window
                     try { deck.SaveAs(output, pdf ? 32 : 24); }            // ppSaveAsPDF / ppSaveAsOpenXMLPresentation
-                    finally { deck.Close(); Release(deck); }
+                    finally { CloseQuietly(() => deck.Close()); Release(deck); }
                     break;
             }
         }
@@ -219,6 +259,31 @@ public sealed class DocumentEngines : IDisposable
             catch (COMException) { /* already gone */ }
             Release(app);
         }
+    }
+
+    /// <summary>
+    /// 1.0.1 · Word's PDF export can fail with an "unexpected error" on a document its other PDF writer (Save As) saves fine
+    /// (a report from Italian Word, 2026-11-28): then that one, in the same Word. A crash is left to the caller, which starts
+    /// Word again; if both ways fail, the first error is the one to show.
+    /// </summary>
+    public static void ExportOr(Action export, Action saveAs)
+    {
+        try { export(); }
+        catch (COMException first) when (!Closed(first) && !WontStart(first))
+        {
+            try { saveAs(); }
+            catch (COMException second) when (!Closed(second)) { throw first; }
+        }
+    }
+
+    /// <summary>
+    /// Closes the document; if the app crashes while closing (add-ins often do), that's fine: the file was already
+    /// saved, and it's checked afterwards. Other errors still count.
+    /// </summary>
+    private static void CloseQuietly(Action close)
+    {
+        try { close(); }
+        catch (COMException ex) when (Closed(ex)) { }
     }
 
     private static void Release(object o)

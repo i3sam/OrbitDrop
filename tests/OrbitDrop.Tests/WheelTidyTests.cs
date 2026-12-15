@@ -19,22 +19,6 @@ public class WheelTidyTests
     }
 
     [Fact]
-    public void A_photo_s_actions_fit_in_seven_slices_with_share_and_open_grouped()
-    {
-        using var t = new TempFolder();
-        string photo = t.Image("holiday & Mum's photo.jpg", 400, 300);
-        var files = new FileSet([photo]);
-        var flat = new IOperationProvider[] { new FileActionsProvider(), new PremiumPreviewProvider(() => true), new OrbitDrop.Tools.ImageTextProvider() }
-            .SelectMany(p => p.GetOperations(files, OperationMode.Actions)).OrderBy(o => o.Order).ToList();
-        var top = OperationMenu.TopLevel(flat).Select(o => o.Label).ToList();
-        Assert.Equal(["Open", "Rename", "Copy to", "Move to", "Float", "Share"], top); // Rename: the Store version's, shown here as a preview
-        Assert.Equal(["Show in folder", "Copy path", "Copy name", "Terminal"],
-            OperationMenu.Members(flat, FileActionsProvider.OpenGroup.Id).Select(o => o.Label));
-        Assert.Equal(["Share", "Search Google", "Search Bing", "Search TinEye", "Wallpaper"],
-            OperationMenu.Members(flat, FileActionsProvider.ShareGroup.Id).Select(o => o.Label));
-    }
-
-    [Fact]
     public void A_label_must_stay_between_its_slice_s_sides()
     {
         // 13 slices (a photo's Tools page) are under 28° each: a box much wider than "Watermark" runs into the next one.

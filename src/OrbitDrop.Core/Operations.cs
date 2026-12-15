@@ -13,7 +13,6 @@ public enum OperationMode { Convert, Tools, Actions }
 /// <param name="ProgressTitle">Toast title while running ("Converting to PNG").</param>
 /// <param name="NeedsInput">The app asks for choices first (a window or picker) and passes them as <see cref="OperationContext.Input"/>.</param>
 /// <param name="DoneTitle">Toast title when an action finishes ("Copied to Desktop"); defaults to the label.</param>
-/// <param name="RequiresLicense">Part of the paid OrbitDrop license: only offered once the app is unlocked.</param>
 public sealed record OperationDescriptor(
     string Id,
     string ProviderId,
@@ -27,8 +26,7 @@ public sealed record OperationDescriptor(
     bool MirrorGlyph = false,
     OperationGroup? Group = null,
     bool NeedsInput = false,
-    string? DoneTitle = null,
-    bool RequiresLicense = false)
+    string? DoneTitle = null)
 {
     public const string GroupPrefix = "group.";
 
@@ -88,6 +86,12 @@ public interface IShellIntegration
 
     /// <summary>Puts a picture (PNG bytes) on the clipboard, so it can be pasted into a web page or another app.</summary>
     void CopyImage(byte[] png) => throw new NotSupportedException("The clipboard isn't available here.");
+
+    /// <summary>
+    /// Puts files on the clipboard (to paste into a chat, an email or a folder); a single picture goes on as an image
+    /// too, so apps that take pictures rather than files can paste it.
+    /// </summary>
+    void CopyFiles(IReadOnlyList<string> paths) => throw new NotSupportedException("The clipboard isn't available here.");
 
     /// <summary>Opens a web page in the default browser.</summary>
     void OpenUrl(string url) => throw new NotSupportedException("The browser isn't available here.");

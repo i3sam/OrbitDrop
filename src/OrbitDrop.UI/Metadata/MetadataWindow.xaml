@@ -5,7 +5,7 @@
         WindowStartupLocation="Manual" UseLayoutRounding="True" ShowInTaskbar="True"
         Icon="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop.ico"
         Background="{DynamicResource Orbit.SurfaceBase}"
-        FontFamily="{StaticResource Orbit.Font.Text}">
+        FontFamily="{DynamicResource Orbit.Font.Text}">
     <Window.Resources>
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
             <Setter Property="Margin" Value="0,10,0,4" />

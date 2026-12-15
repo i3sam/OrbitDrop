@@ -1,0 +1,13 @@
+{
+  "No files were changed.": "لم يتغيّر أي ملف.",
+  "Nothing to do": "لا يوجد ما يُفعل",
+  "The files are already in that format.": "الملفات بهذه الصيغة بالفعل.",
+  "Extended drag detection on": "اكتشاف السحب الموسّع مفعّل",
+  "Extended drag detection off": "اكتشاف السحب الموسّع متوقف",
+  "It has no folder to go back to.": "لا يوجد مجلد للعودة إليه.",
+  "Shared from OrbitDrop": "تمت المشاركة من OrbitDrop",
+  "before import": "قبل الاستيراد",
+  "before syncing": "قبل المزامنة",
+  "before restore": "قبل الاستعادة",
+  "↑ ↓ to move, Enter to open, Esc to clear": "↑ ↓ للتنقل، و Enter للفتح، و Esc للمسح"
+}

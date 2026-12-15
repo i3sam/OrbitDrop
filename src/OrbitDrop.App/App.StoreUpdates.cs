@@ -27,6 +27,8 @@ public partial class App
     private async Task CheckStoreAsync()
     {
         if (_storeInstalling || _storeWaitIdle is not null) return;
+        // Settings › About › Install updates automatically, off: the Microsoft Store updates OrbitDrop in its own time.
+        if (!_settings.AutoInstallUpdates) { Log.Info("Store update check skipped: automatic installs are off"); return; }
         int count;
         try { count = await AppPackage.PendingStoreUpdatesAsync(); }
         catch (Exception ex) { Log.Info($"Store update check failed: {ex.Message}"); return; }
@@ -36,6 +38,7 @@ public partial class App
         _storeWaitIdle = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _storeWaitIdle.Tick += async (_, _) =>
         {
+            if (!_settings.AutoInstallUpdates) { _storeWaitIdle?.Stop(); _storeWaitIdle = null; Log.Info("Store update not installed: automatic installs were turned off"); return; }
             if (IsInUse() || _storeInstalling) return;
             _storeWaitIdle?.Stop();
             _storeWaitIdle = null;

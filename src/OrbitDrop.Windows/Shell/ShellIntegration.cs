@@ -43,6 +43,33 @@ public sealed class ShellIntegration(Dispatcher dispatcher) : IShellIntegration
         }
     });
 
+    private static readonly HashSet<string> PictureExtensions = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".jfif", ".bmp", ".gif", ".webp", ".tif", ".tiff" };
+
+    public void CopyFiles(IReadOnlyList<string> paths) => dispatcher.Invoke(() =>
+    {
+        var data = new DataObject();
+        var list = new System.Collections.Specialized.StringCollection();
+        list.AddRange(paths.ToArray());
+        data.SetFileDropList(list);
+        if (paths.Count == 1 && PictureExtensions.Contains(Path.GetExtension(paths[0])))
+        {
+            try
+            {
+                byte[] bytes = File.ReadAllBytes(paths[0]);
+                var image = System.Windows.Media.Imaging.BitmapFrame.Create(new MemoryStream(bytes), System.Windows.Media.Imaging.BitmapCreateOptions.None,
+                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                data.SetImage(image);
+                if (Path.GetExtension(paths[0]).Equals(".png", StringComparison.OrdinalIgnoreCase)) data.SetData("PNG", new MemoryStream(bytes));
+            }
+            catch (Exception) { /* a format WPF can't read (WebP without the extension): the file alone is fine */ }
+        }
+        for (int attempt = 0; ; attempt++)
+        {
+            try { Clipboard.SetDataObject(data, copy: true); return; }
+            catch (System.Runtime.InteropServices.COMException) when (attempt < 5) { Thread.Sleep(30); }
+        }
+    });
+
     public void OpenUrl(string url) =>
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
 

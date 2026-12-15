@@ -1,0 +1,18 @@
+{
+  "Opens {n0}": "Ouvre {0|# élément|# éléments}",
+  "Search for an app": "Rechercher une application",
+  "{n0} of {n1} picked": "{0} sur {1} choisis",
+  "game": "jeu",
+  "work": "travail",
+  "music": "musique",
+  "stream": "streaming",
+  "create": "création",
+  "custom": "personnalisée",
+  "Stream": "Streaming",
+  "Create": "Création",
+  "Custom": "Personnalisée",
+  "Music": "Musique",
+  "Mouse buttons": "Boutons de la souris",
+  "on the wheel": "sur la roue",
+  "{n0} of {n1}": "{0} sur {1}"
+}

@@ -32,6 +32,14 @@ public partial class App
                     var size = Dimensions(capture);
                     return (new FileSet([capture]), target, size is { } s ? $"Copied image · {s.W} × {s.H}" : "Copied image");
                 }
+                // A copied web link (0.9.1): the wheel offers to save the page as a PDF, into the folder in front or Downloads.
+                if (Clipboard.ContainsText() && WebLink.Parse(Clipboard.GetText()) is { } link)
+                {
+                    string shortcut = WebLink.Shortcut(link, null);
+                    string target = folderInFront ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                    Log.Info("Clipboard: a web link, for the wheel");
+                    return (new FileSet([shortcut]), target, $"Copied link · {WebLink.Site(link)}");
+                }
                 return null;
             }
             catch (COMException) when (attempt < 4) { Thread.Sleep(40 * attempt); } // another app has the clipboard open

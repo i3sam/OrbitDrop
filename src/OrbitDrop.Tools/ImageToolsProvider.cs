@@ -14,6 +14,8 @@ public sealed class ImageToolsProvider : IOperationProvider, IEstimatesSize
 {
     public const string ProviderId = "image.tools";
     public const string EditId = "tool.image.edit";
+    /// <summary>1.0 · Resize › Exact size…: pixels and a KB range, asked in a small window (<see cref="ExactSize"/>).</summary>
+    public const string ExactId = "tool.image.resize.exact";
     public string Id => ProviderId;
 
     private static readonly OperationGroup CompressGroup = new("image.compress", "Compress", "");
@@ -78,6 +80,8 @@ public sealed class ImageToolsProvider : IOperationProvider, IEstimatesSize
         foreach (var p in ResizePresets)
             yield return new($"tool.image.resize.{p.Key}", ProviderId, OperationMode.Tools, p.Label, null,
                 p.Hint, "", "Resizing", order++, Group: ResizeGroup);
+        yield return new(ExactId, ProviderId, OperationMode.Tools, "Exact size…", null,
+            "An exact width and height, and a file size in KB (for forms and job portals)", "", "Resizing", order++, Group: ResizeGroup, NeedsInput: true);
         order = 120;
         foreach (var t in Transforms)
             yield return new($"tool.image.{t.Key}", ProviderId, OperationMode.Tools, t.Label, t.Glyph,
@@ -93,6 +97,8 @@ public sealed class ImageToolsProvider : IOperationProvider, IEstimatesSize
                 file => new(file, OutcomeStatus.Succeeded, WicImageCodec.WriteOutput(edited, file, WicImageCodec.OutputFormatFor(file), "edited", context, ct)),
             var id when id.StartsWith("tool.image.compress.") =>
                 file => Compress(file, CompressPresets.Single(p => id == $"tool.image.compress.{p.Key}"), context, ct),
+            ExactId when context.Input is ExactSize exact =>
+                file => Exact(file, exact, context, ct),
             var id when id.StartsWith("tool.image.resize.") =>
                 file => Resize(file, ResizePresets.Single(p => id == $"tool.image.resize.{p.Key}"), context, ct),
             var id => file => Apply(file, Transforms.Single(t => id == $"tool.image.{t.Key}"), context, ct),
@@ -128,6 +134,94 @@ public sealed class ImageToolsProvider : IOperationProvider, IEstimatesSize
             return new(file, OutcomeStatus.Skipped, Message: $"Already within {preset.Label} ({image.PixelWidth}×{image.PixelHeight})");
         var resized = WicImageCodec.Resize(image, s.W, s.H);
         return new(file, OutcomeStatus.Succeeded, WicImageCodec.WriteOutput(resized, file, WicImageCodec.OutputFormatFor(file), "resized", context, ct));
+    }
+
+    /// <summary>
+    /// Exact size: crop to fill (centred, nothing stretched) or stretch to the pixels asked; with a KB range the result is
+    /// a JPEG at the best quality inside it. A picture that comes out under the smallest size even at full quality is
+    /// padded with an empty comment inside the JPEG (the picture itself is unchanged), as portals only check the bytes.
+    /// </summary>
+    private static FileOutcome Exact(string file, ExactSize size, OperationContext context, CancellationToken ct)
+    {
+        var image = WicImageCodec.Load(file);
+        var (w, h) = size.For(image.PixelWidth, image.PixelHeight);
+        BitmapSource result = image;
+        if (w != image.PixelWidth || h != image.PixelHeight)
+        {
+            if (size.Crop && size.Width is not null && size.Height is not null)
+            {
+                double k = Math.Max((double)w / image.PixelWidth, (double)h / image.PixelHeight);
+                int sw = Math.Max(w, (int)Math.Ceiling(image.PixelWidth * k)), sh = Math.Max(h, (int)Math.Ceiling(image.PixelHeight * k));
+                var scaled = WicImageCodec.Resize(image, sw, sh);
+                var cropped = new CroppedBitmap(scaled, new System.Windows.Int32Rect((sw - w) / 2, (sh - h) / 2, w, h));
+                cropped.Freeze();
+                result = cropped;
+            }
+            else result = WicImageCodec.Resize(image, w, h);
+        }
+        if (size.MinKb is null && size.MaxKb is null)
+            return new(file, OutcomeStatus.Succeeded, WicImageCodec.WriteOutput(result, file, WicImageCodec.OutputFormatFor(file), "resized", context, ct));
+
+        var (data, note) = ExactJpeg(result, size);
+        if (data is null) return new(file, OutcomeStatus.Failed, Message: note);
+        string output = SafeOutput.Write(file, context.Output, ".jpg", "resized",
+            write: st => st.Write(data),
+            validate: temp =>
+            {
+                var check = WicImageCodec.Load(temp);
+                return check.PixelWidth == w && check.PixelHeight == h ? null : "the resized picture didn't decode correctly";
+            }, ct);
+        return new(file, OutcomeStatus.Succeeded, output, Message: note);
+    }
+
+    /// <summary>
+    /// The JPEG bytes for an exact-size job and a note for the card ("200 × 230 px · 47 KB"), or null and why. KB limits
+    /// are safe both ways: the top under max × 1,000 bytes and the bottom over min × 1,024, so a portal counting either way accepts it.
+    /// </summary>
+    public static (byte[]? Data, string Note) ExactJpeg(BitmapSource picture, ExactSize size)
+    {
+        var flat = WicImageCodec.FlattenOnWhite(picture);
+        byte[] Encode(int q) => WicImageCodec.EncodeToBytes(flat, WicImageCodec.Jpg, q);
+        long? max = size.MaxKb * 1000L, min = size.MinKb * 1024L;
+        if (min is { } lo0 && max is { } hi0 && lo0 > hi0) max = size.MaxKb * 1024L;
+        byte[] best;
+        if (max is { } hi)
+        {
+            int a = 5, b = 98;
+            best = Encode(a);
+            if (best.Length > hi) return (null, $"Couldn't get {picture.PixelWidth} × {picture.PixelHeight} px under {size.MaxKb} KB. Try fewer pixels.");
+            while (a < b)
+            {
+                int mid = (a + b + 1) / 2;
+                var d = Encode(mid);
+                if (d.Length <= hi) { a = mid; best = d; } else b = mid - 1;
+            }
+        }
+        else best = Encode(92);
+        if (min is { } lo && best.Length < lo)
+        {
+            var top = Encode(100);
+            if (top.Length <= (max ?? long.MaxValue) && top.Length > best.Length) best = top;
+            if (best.Length < lo) best = PadJpeg(best, (int)(lo - best.Length) + 64);
+        }
+        return (best, $"{picture.PixelWidth} × {picture.PixelHeight} px · {best.Length / 1024.0:0.#} KB");
+    }
+
+    /// <summary>Adds <paramref name="extra"/> bytes as JPEG comment segments right after the start marker (the picture is untouched).</summary>
+    public static byte[] PadJpeg(byte[] jpeg, int extra)
+    {
+        using var ms = new MemoryStream(jpeg.Length + extra + 16);
+        ms.Write(jpeg, 0, 2); // FF D8
+        while (extra > 0)
+        {
+            int body = Math.Min(65533, Math.Max(1, extra - 4));
+            int len = body + 2;
+            ms.WriteByte(0xFF); ms.WriteByte(0xFE); ms.WriteByte((byte)(len >> 8)); ms.WriteByte((byte)(len & 0xFF));
+            ms.Write(new byte[body], 0, body);
+            extra -= body + 4;
+        }
+        ms.Write(jpeg, 2, jpeg.Length - 2);
+        return ms.ToArray();
     }
 
     private static FileOutcome Compress(string file, CompressPreset preset, OperationContext context, CancellationToken ct)

@@ -34,13 +34,14 @@ public class MediaRegistryTests
     [Fact]
     public void Mp4_offers_wmv_and_audio_extraction_but_not_mp4()
     {
-        Assert.Equal(["WMV", "MP3", "M4A", "WAV", "WMA", "FLAC"], Labels(Files("clip.mp4"), OperationMode.Convert));
+        Assert.Equal(["WMV", "MP3", "M4A", "WAV", "WMA", "FLAC", "OGG"], Labels(Files("clip.mp4"), OperationMode.Convert));
         Assert.Equal("Extract audio as %1", Provider.GetOperations(Files("clip.mp4"), OperationMode.Convert).First(d => d.Label == "MP3").DropText);
     }
 
     [Fact]
     public void Video_and_audio_get_their_own_grouped_tools()
     {
+        // 1.0 adds 2× speed and Rotate (Upgrade).
         Assert.Equal(["Trim", "Compress", "Remove audio"], Wheel(Files("a.mov"), OperationMode.Tools));
         Assert.Equal(["Trim", "720p", "1080p", "480p", "Half size", "Remove audio"], Labels(Files("a.mov"), OperationMode.Tools));
         Assert.Equal(["Trim", "Compress", "Normalize", "Channels"], Wheel(Files("a.mp3"), OperationMode.Tools));
@@ -51,8 +52,8 @@ public class MediaRegistryTests
     [Fact]
     public void Audio_and_mixed_media_selections_get_audio_targets_only()
     {
-        Assert.Equal(["M4A", "WAV", "WMA", "FLAC"], Labels(Files("song.mp3"), OperationMode.Convert));
-        Assert.Equal(["MP3", "M4A", "WAV", "WMA", "FLAC"], Labels(Files("clip.mp4", "song.flac"), OperationMode.Convert));
+        Assert.Equal(["M4A", "WAV", "WMA", "FLAC", "OGG"], Labels(Files("song.mp3"), OperationMode.Convert));
+        Assert.Equal(["MP3", "M4A", "WAV", "WMA", "FLAC", "OGG"], Labels(Files("clip.mp4", "song.flac"), OperationMode.Convert));
     }
 
     [Fact]
@@ -114,6 +115,62 @@ public class MediaTranscodeTests
         Assert.True(new FileInfo(o.Output!).Length > 100_000, "2 s of 44.1 kHz PCM should be well over 100 KB");
         Assert.Equal(1.0, fractions.Last());
         Assert.Equal(hash, SafeOutput.Sha256(src));
+    }
+
+    // ------------------------------------------------------------------ 0.9.2: OGG (voice notes) in and out
+
+    [MediaFact]
+    public async Task Voice_note_opus_becomes_mp3()
+    {
+        using var t = new TempFolder();
+        string src = Copy(t, "voice-note.opus");
+        var (o, fractions) = await Run("convert.media.mp3", src);
+        Assert.True(o.Status == OutcomeStatus.Succeeded, o.Message);
+        Assert.Equal(t.File("voice-note.mp3"), o.Output);
+        Assert.Null(MediaFoundationProvider.ValidateContainer(o.Output!, ".mp3"));
+        Assert.True(new FileInfo(o.Output!).Length > 20_000, "3 s of MP3 should be over 20 KB");
+        Assert.Equal(1.0, fractions.Last());
+    }
+
+    [MediaFact]
+    public async Task Vorbis_ogg_becomes_mp3_and_wav()
+    {
+        using var t = new TempFolder();
+        string src = Copy(t, "vorbis.ogg");
+        var (mp3, _) = await Run("convert.media.mp3", src);
+        var (wav, _) = await Run("convert.media.wav", src);
+        Assert.True(mp3.Status == OutcomeStatus.Succeeded, mp3.Message);
+        Assert.True(wav.Status == OutcomeStatus.Succeeded, wav.Message);
+        Assert.Null(MediaFoundationProvider.ValidateContainer(wav.Output!, ".wav"));
+        Assert.True(new FileInfo(wav.Output!).Length > 300_000, "2 s of 44.1 kHz stereo PCM is about 350 KB");
+    }
+
+    [MediaFact]
+    public async Task Audio_becomes_ogg_and_back()
+    {
+        using var t = new TempFolder();
+        string src = Copy(t, "vorbis.ogg");
+        var (mp3, _) = await Run("convert.media.mp3", src);
+        var (ogg, _) = await Run("convert.media.ogg", mp3.Output!);
+        Assert.True(ogg.Status == OutcomeStatus.Succeeded, ogg.Message);
+        Assert.EndsWith(".ogg", ogg.Output!);
+        Assert.Null(MediaFoundationProvider.ValidateContainer(ogg.Output!, ".ogg"));
+        Assert.True(OrbitDrop.Conversion.Media.OggAudio.IsOpus(ogg.Output!));
+        // and the new OGG reads back: about 2 s of 48 kHz stereo
+        string back = t.File("back.wav");
+        OrbitDrop.Conversion.Media.OggAudio.DecodeToWav(ogg.Output!, back, null, CancellationToken.None);
+        Assert.InRange(new FileInfo(back).Length, 300_000, 500_000);
+    }
+
+    [MediaFact]
+    public void Ogg_gets_conversions_but_not_the_tools()
+    {
+        var provider = new MediaFoundationProvider();
+        var files = new FileSet([Fixture("voice-note.opus")]);
+        var convert = provider.GetOperations(files, OperationMode.Convert).Select(d => d.Label).ToList();
+        Assert.Contains("MP3", convert);
+        Assert.Contains("OGG", convert);
+        Assert.Empty(provider.GetOperations(files, OperationMode.Tools));
     }
 
     [MediaFact]

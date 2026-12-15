@@ -19,6 +19,7 @@ public partial class MetadataWindow : Window
     public MetadataWindow(MetadataSnapshot snapshot)
     {
         InitializeComponent();
+        WindowGlass.Apply(this); // 1.0: the glass look, like Settings
         _snapshot = snapshot;
         Title = $"{Path.GetFileName(snapshot.Path)} · Info";
         FileNameText.Text = Path.GetFileName(snapshot.Path);

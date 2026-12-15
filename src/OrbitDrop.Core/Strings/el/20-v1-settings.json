@@ -1,0 +1,15 @@
+{
+  "New in 1.0": "Νέα στην 1.0",
+  "Your {0} extra tools": "Τα {0} επιπλέον εργαλεία σας",
+  "Read the guide: {0} ↗": "Διαβάστε τον οδηγό: {0} ↗",
+  "dark mode": "σκούρα λειτουργία",
+  "Nothing matches “{0}”": "Τίποτα δεν ταιριάζει με «{0}»",
+  "Try a simpler word, or one of these:": "Δοκιμάστε μια πιο απλή λέξη ή μία από αυτές:",
+  "Up to {0} px": "Έως {0} px",
+  "Start dragging any file and keep holding it. Tap {0} once: the wheel opens around your pointer.": "Αρχίστε να σύρετε οποιοδήποτε αρχείο και κρατήστε το. Πατήστε {0} μία φορά: ο τροχός ανοίγει γύρω από τον δείκτη σας.",
+  "Try me.png": "Δοκίμασέ με.png",
+  "Sample options": "Δείγματα επιλογών",
+  "Saved photo (compressed).jpg": "Αποθηκευμένη φωτογραφία (compressed).jpg",
+  "OrbitDrop settings (*.json)|*.json": "Ρυθμίσεις OrbitDrop (*.json)|*.json",
+  "OrbitDrop settings (*.json)|*.json|All files|*.*": "Ρυθμίσεις OrbitDrop (*.json)|*.json|Όλα τα αρχεία|*.*"
+}

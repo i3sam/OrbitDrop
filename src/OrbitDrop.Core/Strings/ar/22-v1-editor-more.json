@@ -1,0 +1,23 @@
+{
+  "Couldn't save": "تعذّر الحفظ",
+  "Wallpaper": "خلفية الشاشة",
+  "now": "الآن",
+  "frames": "إطارات",
+  "Pictures": "الصور",
+  "Music": "الموسيقى",
+  "All files": "كل الملفات",
+  "Glass look": "المظهر الزجاجي",
+  "Your desktop shows through Settings and OrbitDrop's windows, softly blurred. Turn it off for a plain background. Also follows Windows' 'Transparency effects' setting.": "يظهر سطح المكتب عبر الإعدادات ونوافذ OrbitDrop، بضبابية ناعمة. أوقفه لخلفية عادية. ويتبع أيضاً إعداد «تأثيرات الشفافية» في Windows.",
+  "Back {0}": "يعود {0}",
+  "Hex": "رمز hex",
+  "{0} words": "{0|لا كلمات|كلمة واحدة|كلمتان|# كلمات|# كلمة|# كلمة}",
+  "{0} characters": "{0|لا أحرف|حرف واحد|حرفان|# أحرف|# حرفاً|# حرف}",
+  "lowercase": "أحرف صغيرة",
+  "QR code": "رمز QR",
+  "just now": "الآن",
+  "{0} h ago": "{0|الآن|قبل ساعة|قبل ساعتين|قبل # ساعات|قبل # ساعة|قبل # ساعة}",
+  "{0}% smaller": "أصغر بنسبة {0}%",
+  "Closed {0}": "أُغلق {0}",
+  "Select": "تحديد",
+  "Quality": "الجودة"
+}

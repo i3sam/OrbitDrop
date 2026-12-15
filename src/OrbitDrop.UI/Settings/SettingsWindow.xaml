@@ -2,12 +2,17 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:OrbitDrop.UI.Settings"
-        Title="OrbitDrop Settings" Width="880" Height="620" MinWidth="720" MinHeight="480"
+        xmlns:ui="clr-namespace:OrbitDrop.UI"
+        Title="OrbitDrop" Width="1120" Height="800" MinWidth="980" MinHeight="680"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Icon="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop.ico"
-        FontFamily="{StaticResource Orbit.Font.Text}">
+        FontFamily="{DynamicResource Orbit.Font.Text}">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <!-- The tip jar's coins and heart keep their colors in every theme and accent -->
+        <SolidColorBrush x:Key="CoinFill" Color="#F2C14E" />
+        <SolidColorBrush x:Key="CoinEdge" Color="#B7862A" />
+        <SolidColorBrush x:Key="HeartFill" Color="#E5536A" />
         <!-- A setting row: glyph · title + description · control. Content goes in Tag (control). -->
         <Style x:Key="RowTitle" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Body}" />
         <Style x:Key="RowHint" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
@@ -20,7 +25,7 @@
         </Style>
         <Style x:Key="Page" TargetType="StackPanel">
             <Setter Property="Margin" Value="32,24,32,32" />
-            <Setter Property="MaxWidth" Value="760" />
+            <Setter Property="MaxWidth" Value="860" />
             <Setter Property="Visibility" Value="Collapsed" />
         </Style>
     </Window.Resources>
@@ -33,18 +38,22 @@
 
         <!-- ===== Navigation ===== -->
         <DockPanel Margin="12,16,8,16">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,20">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,16">
                 <Image Source="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop-64.png" Width="28" Height="28" />
                 <TextBlock Text="OrbitDrop" Style="{StaticResource Orbit.Text.BodyStrong}" FontSize="15" Margin="10,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
+            <Border x:Name="SearchHost" DockPanel.Dock="Top" Margin="2,0,2,6" />
             <ListBox x:Name="Nav" BorderThickness="0" Background="Transparent" SelectionChanged="OnNavChanged"
-                     ItemContainerStyle="{StaticResource Orbit.NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                     ItemContainerStyle="{StaticResource Orbit.NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                <ListBoxItem Style="{StaticResource Orbit.NavHeader}" Content="GENERAL" />
                 <ListBoxItem Tag="General"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE713;" Margin="0,0,14,0" /><TextBlock Text="General" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
                 <ListBoxItem Tag="Appearance"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE790;" Margin="0,0,14,0" /><TextBlock Text="Appearance" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
                 <ListBoxItem Tag="Shortcuts"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE765;" Margin="0,0,14,0" /><TextBlock Text="Shortcuts" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
+                <ListBoxItem Tag="KeysPage"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE92E;" Margin="0,0,14,0" /><TextBlock Text="Keys" Style="{StaticResource Orbit.Text.Body}" /><TextBlock Text="NEW" FontSize="9.5" FontWeight="Bold" Margin="8,2,0,0" VerticalAlignment="Center" Style="{StaticResource Orbit.Text.Caption}" /></StackPanel></ListBoxItem>
+                <ListBoxItem Style="{StaticResource Orbit.NavHeader}" Content="FILES" />
                 <ListBoxItem Tag="Wheel"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE7F4;" Margin="0,0,14,0" /><TextBlock Text="Wheel" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
                 <ListBoxItem Tag="Conversions"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE8AB;" Margin="0,0,14,0" /><TextBlock Text="Conversions" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
-                <ListBoxItem Tag="MyActions"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE945;" Margin="0,0,14,0" /><TextBlock Text="Your actions" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
+                <ListBoxItem Style="{StaticResource Orbit.NavHeader}" Content="APP" />
                 <ListBoxItem Tag="Advanced"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE90F;" Margin="0,0,14,0" /><TextBlock Text="Advanced" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
                 <ListBoxItem Tag="About"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE946;" Margin="0,0,14,0" /><TextBlock Text="About" Style="{StaticResource Orbit.Text.Body}" /></StackPanel></ListBoxItem>
             </ListBox>
@@ -53,6 +62,8 @@
         <!-- ===== Pages ===== -->
         <ScrollViewer x:Name="PageScroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid x:Name="Pages">
+                <StackPanel x:Name="SearchPage" Style="{StaticResource Page}" />
+                <StackPanel x:Name="KeysPage" Style="{StaticResource Page}" />
 
                 <!-- General -->
                 <StackPanel x:Name="General" Style="{StaticResource Page}">
@@ -67,13 +78,14 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <!-- 1.0 (a user, 2026-11-25: a wobbly click kept copying files by dragging them) -->
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE734;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowPremiumTools}" AutomationProperties.Name="Show Premium tools" />
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE759;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding SafeDrag}" AutomationProperties.Name="Steady clicks" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Show Premium tools" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Remove background, upscale, stickers and more come with the Microsoft Store version. With this on, they show on the wheel with a crown, and choosing one explains how to get them. This version stays free and open source." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="Steady clicks" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="A tiny wobble while you click never turns into a drag, so files don't get copied or moved by mistake, in any app. Off puts Windows back as it was." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -90,7 +102,7 @@
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xEA8F;" />
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowCompletionNotifications}" AutomationProperties.Name="Show completion notifications" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowCompletionNotifications}" IsEnabled="{Binding Notifications}" AutomationProperties.Name="Show completion notifications" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Show completion notifications" Style="{StaticResource RowTitle}" />
                                 <TextBlock Text="Keep the result card on screen for a few seconds when a task finishes. Problems are always shown." Style="{StaticResource RowHint}" />
@@ -114,6 +126,18 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Undo button" Style="{StaticResource RowTitle}" />
                                 <TextBlock Text="Every finished conversion offers Undo for a few seconds: it moves what was just made to the Recycle Bin." Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <!-- 1.0.3 (owner, 2026-12-04: "a way to disable notifications for good… a button to turn off notifications";
+                         then "bring the notifications to the bottom"): the last of General's switches. -->
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xEA8F;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding Notifications}" AutomationProperties.Name="Notifications" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Notifications" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="{Binding NotificationsHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -143,6 +167,26 @@
                 <!-- Appearance -->
                 <StackPanel x:Name="Appearance" Style="{StaticResource Page}">
                     <TextBlock Text="Appearance" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,16" />
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE774;" />
+                            <!-- 1.0.4: a drop-down, so more languages fit (owner, 2026-12-05). Each language in its own words (Keep). -->
+                            <ComboBox DockPanel.Dock="Right" Width="210" FontSize="13" VerticalAlignment="Center" AutomationProperties.Name="Language"
+                                      ItemsSource="{Binding LanguageChoices}" SelectedValuePath="Code" SelectedValue="{Binding LanguageCode}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" ui:LocUi.Keep="True" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Language" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Same as Windows: OrbitDrop uses the language Windows is in, when it speaks it." Style="{StaticResource RowHint}" />
+                                <Button Content="Restart OrbitDrop to switch" Style="{StaticResource Orbit.Button.Accent}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="16,7,16,7"
+                                        Command="{Binding RestartCommand}" Visibility="{Binding LanguageRestartVisible, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <Border Style="{StaticResource Orbit.Card}" Padding="16,14,16,16">
                         <StackPanel>
                             <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
@@ -176,6 +220,31 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                    <!-- 1.0.2: the Christmas look, December 1 to January 2 (the switch only shows then) -->
+                    <Border Style="{StaticResource Orbit.Card}" Visibility="{Binding ChristmasSeason, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" FontFamily="Segoe UI Symbol" Text="&#x2744;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ChristmasLook}" AutomationProperties.Name="Christmas look" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Christmas look" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Snow on the wheel and on OrbitDrop's cards, and a snowy icon, until January 2. The snow gets a little deeper every day of December." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <Button Content="Restart OrbitDrop" Style="{StaticResource Orbit.Button.Standard}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                        Command="{Binding RestartCommand}" Visibility="{Binding ChristmasRestartVisible, Converter={StaticResource BoolToVis}}"
+                                        ToolTip="Restart to change the icons and the wheel too" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <!-- 1.0: the glass look, on by default; off gives the plain background of 0.9 -->
+                    <Border Style="{StaticResource Orbit.Card}" Visibility="{Binding GlassAvailable, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE727;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding GlassLook}" AutomationProperties.Name="Glass look" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Glass look" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Your desktop shows through Settings and OrbitDrop's windows, softly blurred. Turn it off for a plain background. Also follows Windows' 'Transparency effects' setting." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE771;" />
@@ -194,6 +263,7 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE740;" />
                             <Border DockPanel.Dock="Right" Style="{StaticResource Orbit.SegmentHost}">
                                 <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Small" IsChecked="{Binding SizeSmall}" ToolTip="About the size of the Dock" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Compact" IsChecked="{Binding SizeCompact}" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Standard" IsChecked="{Binding SizeStandard}" />
                                     <RadioButton Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="Large" IsChecked="{Binding SizeLarge}" />
@@ -264,11 +334,31 @@
                     </Border>
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE962;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding PointAtFile}" AutomationProperties.Name="Use the file under the pointer" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Use the file under the pointer" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="{Binding PointAtFileHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE77F;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding UseClipboard}" IsEnabled="{Binding KeyboardShortcut}" AutomationProperties.Name="Use the clipboard" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Use the clipboard" Style="{StaticResource RowTitle}" />
                                 <TextBlock Text="{Binding UseClipboardHint}" Style="{StaticResource RowHint}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE77F;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding PasteAsFile}" AutomationProperties.Name="Paste as a file" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Paste as a file" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Copied a picture or some text? Press Ctrl + V in File Explorer and it's saved there as a PNG or a .txt file." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -282,6 +372,17 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8CB;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ResortAfterRename}" AutomationProperties.Name="Re-sort after a rename" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Re-sort after a rename" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Rename a file in File Explorer and it moves straight to its place in the folder's order, still selected. Only that window refreshes, once the new name is in." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
                     <TextBlock Text="How it works" Style="{StaticResource Orbit.SectionHeader}" />
                     <Border Style="{StaticResource Orbit.Card}" Padding="16,14">
                         <Grid>
@@ -305,29 +406,32 @@
 
                 <!-- Wheel: an editable copy of the wheel -->
                 <StackPanel x:Name="Wheel" Style="{StaticResource Page}">
-                    <TextBlock Text="Wheel" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,4" />
-                    <TextBlock Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,0,16" TextWrapping="Wrap"
-                               Text="Click a slice to hide it (click again to bring it back). Drag a slice to move it. Then press Save." />
-                    <Border Style="{StaticResource Orbit.Card}" Padding="20,18,20,14">
-                        <StackPanel>
-                            <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center">
-                                <StackPanel x:Name="KindPicker" Orientation="Horizontal" />
-                            </Border>
-                            <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center" Margin="0,8,0,0">
-                                <StackPanel x:Name="ModePicker" Orientation="Horizontal" />
-                            </Border>
-                            <local:WheelEditor x:Name="Editor" Width="340" Height="340" Margin="0,18,0,6" HorizontalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <DockPanel Margin="0,10,0,0">
-                        <Button DockPanel.Dock="Left" Content="Reset" Style="{StaticResource Orbit.Button.Standard}" Click="OnShowAll" ToolTip="Show every slice, in the default order" />
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock x:Name="UnsavedText" Text="Unsaved changes" Style="{StaticResource Orbit.Text.Caption}" VerticalAlignment="Center"
-                                       Margin="0,0,12,0" Visibility="Collapsed" />
-                            <Button x:Name="UndoWheelButton" Content="Undo changes" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,8,0" Click="OnUndoWheel" />
-                            <Button x:Name="SaveWheelButton" Content="Save" Style="{StaticResource Orbit.Button.Accent}" MinWidth="96" Click="OnSaveWheel" />
-                        </StackPanel>
-                    </DockPanel>
+                    <TextBlock Text="Wheel" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,10" />
+                    <TextBlock x:Name="WheelHint" Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,0,16" TextWrapping="Wrap" />
+
+                    <!-- Drag & arrange: the wheel itself; edits wait for Save -->
+                    <StackPanel x:Name="ClassicWheel">
+                        <Border Style="{StaticResource Orbit.Card}" Padding="20,18,20,14">
+                            <StackPanel>
+                                <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center">
+                                    <StackPanel x:Name="KindPicker" Orientation="Horizontal" />
+                                </Border>
+                                <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Center" Margin="0,8,0,0">
+                                    <StackPanel x:Name="ModePicker" Orientation="Horizontal" />
+                                </Border>
+                                <local:WheelEditor x:Name="Editor" Width="340" Height="340" Margin="0,18,0,6" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <DockPanel Margin="0,10,0,0">
+                            <Button DockPanel.Dock="Left" Content="Reset" Style="{StaticResource Orbit.Button.Standard}" Click="OnShowAll" ToolTip="Show every slice, in the default order" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock x:Name="UnsavedText" Text="Unsaved changes" Style="{StaticResource Orbit.Text.Caption}" VerticalAlignment="Center"
+                                           Margin="0,0,12,0" Visibility="Collapsed" />
+                                <Button x:Name="UndoWheelButton" Content="Undo changes" Style="{StaticResource Orbit.Button.Standard}" Margin="0,0,8,0" Click="OnUndoWheel" />
+                                <Button x:Name="SaveWheelButton" Content="Save" Style="{StaticResource Orbit.Button.Accent}" MinWidth="96" Click="OnSaveWheel" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
                     <TextBlock Text="Extras" Style="{StaticResource Orbit.SectionHeader}" />
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
@@ -396,6 +500,7 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+
                     <TextBlock Text="Available in this version" Style="{StaticResource Orbit.SectionHeader}" />
                     <Border Style="{StaticResource Orbit.Card}" Padding="16,10">
                         <ItemsControl ItemsSource="{Binding Capabilities}">
@@ -412,29 +517,12 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Your actions: open the dropped files in your favourite apps (two free, more with the upgrade) -->
-                <StackPanel x:Name="MyActions" Style="{StaticResource Page}">
-                    <TextBlock Text="Your actions" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,4" />
-                    <TextBlock Style="{StaticResource Orbit.Text.Caption}" Margin="2,0,0,14" TextWrapping="Wrap"
-                               Text="Open your files in your favourite apps, straight from the wheel: drag, tap Shift until Actions, and choose Your actions." />
-                    <StackPanel x:Name="ActionsHost" />
-                    <DockPanel Margin="0,6,0,0">
-                        <Button x:Name="AddActionButton" DockPanel.Dock="Left" Content="+ Add an action" Style="{StaticResource Orbit.Button.Accent}" Padding="16,8" Click="OnAddAction" />
-                        <TextBlock x:Name="ActionsUsage" Style="{StaticResource Orbit.Text.Caption}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                    </DockPanel>
-                    <!-- Add: the apps found on this PC, one click each -->
-                    <Border x:Name="ActionPicker" Style="{StaticResource Orbit.Card}" Padding="18,16" Margin="0,10,0,0" Visibility="Collapsed">
-                        <StackPanel>
-                            <TextBlock Text="Which app should open your files?" Style="{StaticResource Orbit.Text.BodyStrong}" FontSize="15" />
-                            <TextBlock Text="These are on your PC. Pick one and it's ready." Style="{StaticResource RowHint}" Margin="0,2,0,12" />
-                            <WrapPanel x:Name="ActionPickerApps" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
+
 
                 <!-- Advanced -->
                 <StackPanel x:Name="Advanced" Style="{StaticResource Page}">
                     <TextBlock Text="Advanced" Style="{StaticResource Orbit.Text.Subtitle}" Margin="2,0,0,16" />
+                    <!-- AI tools (Store version): where they run and how hard they work -->
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE962;" />
@@ -455,6 +543,59 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
+                    <!-- Same settings on every PC: a synced folder, a code to paste, or a file -->
+                    <TextBlock Text="Same settings on every PC" Style="{StaticResource Orbit.Text.BodyStrong}" Margin="2,18,0,8" />
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE895;" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="SyncStopButton" Content="Stop syncing" Style="{StaticResource Orbit.Button.Link}" Margin="0,0,10,0" Click="OnSyncStop" Visibility="{Binding SyncOn, Converter={StaticResource BoolToVis}}" />
+                                <Button Content="{Binding SyncButtonText}" Style="{StaticResource Orbit.Button.Standard}" Click="OnSyncChoose" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Sync with a folder" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="{Binding SyncStatus}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8C8;" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Copy code" Style="{StaticResource Orbit.Button.Standard}" Click="OnCopySettingsCode" Margin="0,0,8,0" />
+                                <Button Content="Paste code" Style="{StaticResource Orbit.Button.Standard}" Click="OnPasteSettingsCode" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Settings code" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="No cloud folder? Copy your settings as a code, send it to yourself any way you like, and paste it on the other PC." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xEDE1;" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Export…" Style="{StaticResource Orbit.Button.Standard}" Click="OnExportSettings" Margin="0,0,8,0" />
+                                <Button Content="Import…" Style="{StaticResource Orbit.Button.Standard}" Click="OnImportSettings" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Export or import a file" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Save your settings as one small file, for a USB stick, an email or a new PC." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE81C;" />
+                            <Button DockPanel.Dock="Right" Content="Restore…" Style="{StaticResource Orbit.Button.Standard}" Click="OnRestoreBackup" VerticalAlignment="Center" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Settings backups" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="{Binding BackupStatus}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock x:Name="SyncResult" Style="{StaticResource Orbit.Text.Caption}" TextWrapping="Wrap" Margin="4,2,0,10" Visibility="Collapsed" />
+                    <TextBlock Text="Shared: your theme, wheel, shortcuts and choices. Kept on each PC: folders." Style="{StaticResource Orbit.Text.Caption}" TextWrapping="Wrap" Margin="4,0,0,18" />
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE8B7;" />
@@ -481,6 +622,9 @@
                 </StackPanel>
 
                 <!-- About -->
+
+                <!-- Buy me a coffee (Store version): tips are a thank-you, they buy nothing -->
+
                 <StackPanel x:Name="About" Style="{StaticResource Page}">
                     <Border Style="{StaticResource Orbit.Card}" Padding="24,22">
                         <DockPanel>
@@ -506,14 +650,25 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <!-- The GitHub version: move to the Store version in one go (it installs first, then this one goes) -->
+                    <!-- 1.0 (a user, 2026-11-25: "I can't seem to actually close it otherwise") -->
                     <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
-                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE719;" />
-                            <Button DockPanel.Dock="Right" Content="Switch" Style="{StaticResource Orbit.Button.Accent}" VerticalAlignment="Center" MinWidth="96" Click="OnSwitchToStore" />
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE7E8;" />
+                            <Button DockPanel.Dock="Right" Content="Quit OrbitDrop" Style="{StaticResource Orbit.Button.Standard}" VerticalAlignment="Center" Click="OnQuitApp" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Switch to the Microsoft Store version" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Updates that install themselves, no security warning, and the Premium tools one click away. Your settings come with you." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                                <TextBlock Text="Quit OrbitDrop" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Closes OrbitDrop completely: no wheel and no shortcuts until you open it again from Start." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <!-- The OrbitDrop Discord (owner, 2026-11-17: "Join our community for instant help") -->
+                    <Border x:Name="CommunityCard" Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE716;" />
+                            <Button DockPanel.Dock="Right" Content="Join our Discord" Style="{StaticResource Orbit.Button.Accent}" VerticalAlignment="Center" Click="OnJoinCommunity" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Join our community for instant help" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="Ask anything on our Discord and get an answer fast, from us and other OrbitDrop users. Updates and tips too." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -538,13 +693,25 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <Border Style="{StaticResource Orbit.Card}" Visibility="{Binding UpdateSwitchesVisibility}">
+                    <Border Style="{StaticResource Orbit.Card}">
                         <DockPanel>
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE896;" />
                             <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding AutoInstallUpdates}" AutomationProperties.Name="Install updates automatically" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Install updates automatically" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Updates download quietly, are checked against their published checksum, and install the next time you're not using OrbitDrop. It restarts in a few seconds with your settings. Turn off to be asked first." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="{Binding AutoInstallHint}" Style="{StaticResource RowHint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Orbit.Card}">
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE789;" />
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Orbit.ToggleSwitch}" IsChecked="{Binding ShowWhatsNew}" AutomationProperties.Name="Show What's new after updates" />
+                            <!-- 1.0.3 (owner: "it should be visible or accessible for those who want to see it") -->
+                            <Button DockPanel.Dock="Right" Content="See what's new" Style="{StaticResource Orbit.Button.Standard}" Click="OnOpenWhatsNew" VerticalAlignment="Center" Margin="12,0,16,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Show What's new after updates" Style="{StaticResource RowTitle}" />
+                                <TextBlock Text="After an update, a window shows what's new, never over a game or a film, and it never takes the focus. Off: a small card says the update is in, and that's all." Style="{StaticResource RowHint}" TextWrapping="Wrap" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -553,7 +720,7 @@
                             <TextBlock Style="{StaticResource RowGlyph}" Text="&#xE72E;" />
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Private by design" Style="{StaticResource RowTitle}" />
-                                <TextBlock Text="Everything runs on this PC. OrbitDrop never uploads files, needs no account, and collects no telemetry. The only network request is the update check above." Style="{StaticResource RowHint}" />
+                                <TextBlock Text="Everything runs on this PC. OrbitDrop never uploads your files and needs no account. It only goes online to check for updates, to download a tool's model once (background removal, magic eraser), to send a picture to the search engine you pick when you search the web, and to send anonymous usage counts (never files or anything about you; off in Advanced)." Style="{StaticResource RowHint}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>

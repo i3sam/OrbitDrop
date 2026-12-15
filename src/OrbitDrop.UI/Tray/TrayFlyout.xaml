@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowInTaskbar="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight" Title="OrbitDrop menu"
-        UseLayoutRounding="True" FontFamily="{StaticResource Orbit.Font.Text}">
+        UseLayoutRounding="True" FontFamily="{DynamicResource Orbit.Font.Text}">
     <Grid x:Name="Root" Margin="16,12,16,20" Width="268">
         <Border CornerRadius="8" Background="{DynamicResource Orbit.Surface}">
             <Border.Effect>
@@ -30,11 +30,20 @@
                 <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnSettings">
                     <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE713;" Width="20" Margin="0,0,12,0" /><TextBlock Text="Settings" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
                 </Button>
+                <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnReminders">
+                    <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xEA8F;" Width="20" Margin="0,0,12,0" /><TextBlock Text="Remind me…" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
+                </Button>
                 <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnHelp">
                     <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE897;" Width="20" Margin="0,0,12,0" /><TextBlock Text="How to use OrbitDrop" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
                 </Button>
                 <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnSupport">
                     <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xED15;" Width="20" Margin="0,0,12,0" /><TextBlock Text="Help &amp; feedback" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
+                </Button>
+                <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnWhatsNew">
+                    <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE789;" Width="20" Margin="0,0,12,0" /><TextBlock Text="What's new" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
+                </Button>
+                <Button x:Name="CommunityButton" Style="{StaticResource Orbit.Button.MenuRow}" Click="OnCommunity" Visibility="Collapsed">
+                    <DockPanel><TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE716;" Width="20" Margin="0,0,12,0" /><TextBlock Text="Join the community" Style="{StaticResource Orbit.Text.Body}" VerticalAlignment="Center" /></DockPanel>
                 </Button>
                 <Button Style="{StaticResource Orbit.Button.MenuRow}" Click="OnUpdate">
                     <DockPanel>

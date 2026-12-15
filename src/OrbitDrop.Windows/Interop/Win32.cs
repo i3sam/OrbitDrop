@@ -122,6 +122,19 @@ public static class Win32
     [DllImport("user32.dll")]
     public static extern IntPtr WindowFromPoint(POINT pt);
 
+    /// <summary>What a thread's windows are doing: which has the keyboard, and which holds the mouse (<c>hwndCapture</c>).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GUITHREADINFO
+    {
+        public int cbSize; public uint flags;
+        public IntPtr hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+        public RECT rcCaret;
+    }
+
+    /// <summary>Thread 0 asks about the thread of the window in front.</summary>
+    [DllImport("user32.dll")]
+    public static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+
     /// <summary>The name of the process that owns <paramref name="hwnd"/> ("explorer"), or "" when it can't be read.</summary>
     public static string ProcessNameOf(IntPtr hwnd)
     {
@@ -132,6 +145,12 @@ public static class Win32
 
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    /// <summary>Lets another process (ASFW_ANY: any) bring its window to the front, which only the app the user started may do.</summary>
+    [DllImport("user32.dll")]
+    public static extern bool AllowSetForegroundWindow(int processId);
+
+    public const int ASFW_ANY = -1;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern uint RegisterWindowMessage(string name);

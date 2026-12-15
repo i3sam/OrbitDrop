@@ -149,6 +149,10 @@ public sealed class DocumentProvider : IOperationProvider
             : $"Documents to PDF (and DOCX, XLSX, PPTX) · PDF to Word · using {string.Join(", ", apps)}");
     }
 
+    /// <summary>Office's message without the temp path it names ("(C:\…\source.pdf)") and its line breaks.</summary>
+    public static string Tidy(string message) =>
+        System.Text.RegularExpressions.Regex.Replace(message, @"\s*\([A-Za-z]:\\[^)]*\)", "").Replace('\r', ' ').Replace('\n', ' ').Trim();
+
     private static string Friendly(Exception ex) => ex switch
     {
         FileNotFoundException => "The file no longer exists.",
@@ -156,7 +160,11 @@ public sealed class DocumentProvider : IOperationProvider
         TimeoutException => "The conversion took too long and was stopped.",
         System.Runtime.InteropServices.COMException com when com.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
             => "The file is password-protected.",
-        System.Runtime.InteropServices.COMException com => $"Office couldn't convert this file: {com.Message.Trim()}",
+        System.Runtime.InteropServices.COMException com when DocumentEngines.Closed(com)
+            => $"Office closed while it was converting this file (Windows error 0x{com.HResult:X8}). Close every Word, Excel and PowerPoint window, then try again.",
+        System.Runtime.InteropServices.COMException com when com.Message.Contains("maximal page size", StringComparison.OrdinalIgnoreCase)
+            => "Word can't open PDFs with pages this big (over 22 inches). Use Pages to PNG or JPG instead.",
+        System.Runtime.InteropServices.COMException com => $"Office couldn't convert this file: {Tidy(com.Message)}",
         _ => ex.Message,
     };
 }

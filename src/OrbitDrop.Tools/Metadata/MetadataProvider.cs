@@ -24,7 +24,7 @@ public sealed class MetadataProvider : IOperationProvider
         if (files.All(MetadataStripper.CanStrip))
             yield return new("tool.meta.strip", ProviderId, OperationMode.Tools, "Remove all", "", "Remove all metadata", "",
                 "Removing metadata", 151, Group: Group);
-        if (files.All(f => FileProperties.LocationCapable.Contains(Path.GetExtension(f))))
+        if (files.All(f => MetadataStripper.LocationKinds.Contains(Path.GetExtension(f))))
             yield return new("tool.meta.location", ProviderId, OperationMode.Tools, "Remove location", "", "Remove GPS location", "",
                 "Removing location", 152, Group: Group);
     }
@@ -60,7 +60,7 @@ public sealed class MetadataProvider : IOperationProvider
         Task.Run(() => SafeOutput.WriteToPath(file, context.Output, null, suffix,
             writeToTemp: temp =>
             {
-                if (edit.RemoveLocation) File.WriteAllBytes(temp, MetadataStripper.JpegWithoutLocation(File.ReadAllBytes(file)));
+                if (edit.RemoveLocation) File.WriteAllBytes(temp, MetadataStripper.WithoutLocation(File.ReadAllBytes(file), Path.GetExtension(file)));
                 else File.Copy(file, temp, overwrite: true);
                 File.SetAttributes(temp, FileAttributes.Normal); // a read-only original would make the copy read-only too
                 if (edit.Changes.Count > 0) FileProperties.WriteAsync(temp, edit).GetAwaiter().GetResult();
@@ -79,6 +79,6 @@ public sealed class MetadataProvider : IOperationProvider
 
     public IEnumerable<(string Category, string Detail)> DescribeCapabilities()
     {
-        yield return ("Metadata", "Info for any file · edit details (photos, music, video, Office) · remove all (JPG, PNG, MP3, FLAC) · remove location (JPG, TIFF, HEIC)");
+        yield return ("Metadata", "Info for any file · edit details (photos, music, video, Office) · remove all (JPG, PNG, MP3, FLAC) · remove location (JPG, PNG, HEIC, AVIF, WebP, TIFF)");
     }
 }

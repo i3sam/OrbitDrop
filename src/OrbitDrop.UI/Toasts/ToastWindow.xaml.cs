@@ -20,23 +20,153 @@ public partial class ToastWindow : Window
     public ToastWindow()
     {
         InitializeComponent();
+        FrostedGlass.Attach(this, CardGrid, new Thickness(17, 13, 0, 0), 9); // 1.0: the glass look
         SourceInitialized += (_, _) => Win32.AddExStyle(new WindowInteropHelper(this).Handle, Win32.WS_EX_NOACTIVATE | Win32.WS_EX_TOOLWINDOW);
         _autoClose.Tick += (_, _) => { _autoClose.Stop(); FadeOutAndClose(); };
         MouseEnter += (_, _) => _autoClose.Stop();
         MouseLeave += (_, _) => { if (_autoClose.Interval > TimeSpan.Zero && Kind != ToastKind.Running) _autoClose.Start(); };
-        MouseLeftButtonUp += (_, e) => { if (_clickAnywhere && ShowButton.Visibility == Visibility.Visible && e.OriginalSource is not System.Windows.Controls.Button) ShowRequested?.Invoke(); };
+        MouseLeftButtonUp += (_, e) => { if (!_swiped && _clickAnywhere && ShowButton.Visibility == Visibility.Visible && e.OriginalSource is not System.Windows.Controls.Button) ShowRequested?.Invoke(); };
+        // 1.0: drag a card to the right and it slides away, like Windows' own notifications.
+        PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (Kind == ToastKind.Running || IsInButton(e.OriginalSource as DependencyObject)) return;
+            _swipeFrom = e.GetPosition(this).X;
+            _swiped = false;
+            CaptureMouse();
+        };
+        MouseMove += (_, e) =>
+        {
+            if (_swipeFrom is not { } from || e.LeftButton != MouseButtonState.Pressed) return;
+            double dx = Math.Max(0, e.GetPosition(this).X - from);
+            if (dx > 6 && !_swiped)
+            {
+                _swiped = true;
+                Root.BeginAnimation(OpacityProperty, null); // the fade-in no longer holds it
+                _autoClose.Stop();
+            }
+            if (!_swiped) return;
+            Slide.BeginAnimation(TranslateTransform.XProperty, null);
+            Slide.X = dx;
+            Root.Opacity = Math.Max(0.15, 1 - dx / 320);
+        };
+        MouseLeftButtonUp += (_, _) =>
+        {
+            if (_swipeFrom is null) return;
+            _swipeFrom = null;
+            ReleaseMouseCapture();
+            if (!_swiped) return;
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            if (Slide.X > 90)
+            {
+                // Far enough: off it goes.
+                _autoClose.Stop();
+                var away = new DoubleAnimation(ActualWidth, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease };
+                away.Completed += (_, _) => Close();
+                Slide.BeginAnimation(TranslateTransform.XProperty, away);
+                Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(160)));
+            }
+            else
+            {
+                // Not far enough: it springs back.
+                var back = new DoubleAnimation(0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.3 }, FillBehavior = FillBehavior.Stop };
+                back.Completed += (_, _) => Slide.X = 0;
+                Slide.BeginAnimation(TranslateTransform.XProperty, back);
+                Root.Opacity = 1;
+                if (_autoClose.Interval > TimeSpan.Zero && Kind != ToastKind.Running && !IsMouseOver) _autoClose.Start();
+            }
+        };
         Shadow.Opacity = ThemeManager.Number("ToastShadowOpacity");
         SetIndeterminate(true);
+        if (Festive.Active) AddSnow();
     }
 
+    /// <summary>The Christmas look: snow lying along the card's top edge (redrawn if the card changes width).</summary>
+    private void AddSnow()
+    {
+        var snow = new System.Windows.Controls.Canvas { VerticalAlignment = VerticalAlignment.Top, Height = 0, IsHitTestVisible = false };
+        Root.Children.Add(snow);
+        void Draw()
+        {
+            snow.Children.Clear();
+            if (Root.ActualWidth <= 0) return;
+            foreach (var s in Festive.SnowShapes(Festive.CardSnow(Root.ActualWidth, Festive.Depth()), 1.2)) snow.Children.Add(s);
+        }
+        Root.SizeChanged += (_, e) => { if (e.WidthChanged) Draw(); };
+        Draw();
+    }
+
+    private Brush? _cane;
+
     public ToastKind Kind { get; private set; } = ToastKind.Running;
+
+    private double? _swipeFrom;
+    private bool _swiped;
+
+    private static bool IsInButton(DependencyObject? d)
+    {
+        for (; d is not null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d is System.Windows.Controls.Primitives.ButtonBase) return true;
+        return false;
+    }
 
     public event Action? CancelRequested;
     public event Action? ShowRequested;
     public event Action? UndoRequested;
 
     /// <summary>Shows or hides the Undo link (only on a finished card).</summary>
-    public void SetUndo(bool visible) => UndoButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+    public void SetUndo(bool visible)
+    {
+        UndoButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        UpdateActionRow();
+    }
+
+    /// <summary>
+    /// Shows a picture of what was made in place of the status circle (the status moves to a small badge on its corner).
+    /// <paramref name="count"/> above 1 draws the picture on a little stack. Null goes back to the plain circle.
+    /// </summary>
+    public void SetThumbnail(ImageSource? image, int count = 1)
+    {
+        ThumbImage.ImageSource = image;
+        bool on = image is not null;
+        ThumbHost.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        StatusHost.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        StackBack1.Visibility = on && count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        StackBack2.Visibility = on && count > 2 ? Visibility.Visible : Visibility.Collapsed;
+        if (on && !ThemeManager.Current.ReduceMotion)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            ThumbHost.RenderTransformOrigin = new Point(0.5, 0.5);
+            var grow = new ScaleTransform(0.85, 0.85);
+            ThumbHost.RenderTransform = grow;
+            grow.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.85, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            grow.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.85, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
+            ThumbHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+        }
+    }
+
+    private void UpdateActionRow() =>
+        ActionRow.Visibility = ShowButton.Visibility == Visibility.Visible || UndoButton.Visibility == Visibility.Visible
+            ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>
+    /// 1.0: a card with its own buttons under the words ("Open", "Snooze again"…), replacing Show and Undo. Each one
+    /// closes the card and does its job. The card stays until one is clicked or it's dismissed (no auto close).
+    /// </summary>
+    public void SetLinks(params (string Label, Action Do)[] links)
+    {
+        ShowButton.Visibility = Visibility.Collapsed;
+        UndoButton.Visibility = Visibility.Collapsed;
+        _clickAnywhere = false;
+        foreach (var old in ActionRow.Children.OfType<System.Windows.Controls.Button>().Where(b => b.Tag as string == "link").ToList()) ActionRow.Children.Remove(old);
+        foreach (var (label, act) in links)
+        {
+            var b = new System.Windows.Controls.Button { Content = label, Style = (Style)FindResource("Orbit.Button.Link"), Margin = new Thickness(0, 0, 4, 0), Tag = "link" };
+            b.Click += (_, _) => { FadeOutAndClose(); act(); };
+            ActionRow.Children.Add(b);
+        }
+        ActionRow.Visibility = links.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Cursor = null;
+    }
 
     public IntPtr Handle => new WindowInteropHelper(this).EnsureHandle();
 
@@ -52,6 +182,7 @@ public partial class ToastWindow : Window
         AutomationProperties(title, detail);
         SetIndeterminate(indeterminate);
         if (!indeterminate) SetArc(fraction);
+        if (Festive.Active) ProgressFill.Background = _cane ??= Festive.CandyCane(3); // a candy cane while it works
         AnimateProgress(fraction);
     }
 
@@ -70,6 +201,7 @@ public partial class ToastWindow : Window
         DetailText.Text = detail;
         CloseButton.ToolTip = "Dismiss";
         ShowButton.Visibility = canShow ? Visibility.Visible : Visibility.Collapsed;
+        UpdateActionRow();
         Cursor = canShow && _clickAnywhere ? Cursors.Hand : null;
         AutomationProperties(title, detail);
 
@@ -84,7 +216,9 @@ public partial class ToastWindow : Window
             _ => ("", "Orbit.Accent"),
         };
         BadgeGlyph.Text = glyph;
+        ThumbBadgeGlyph.Text = glyph;
         Badge.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, brush);
+        ThumbBadge.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, brush);
         ProgressFill.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, brush);
         AnimateProgress(1);
 

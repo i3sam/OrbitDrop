@@ -54,6 +54,7 @@ public sealed class GuideStage : Canvas
     /// <param name="flatBackground">Plain background instead of the soft gradient (GIF export: gradients bloat GIFs).</param>
     public GuideStage(IGuideAssets assets, string triggerKey, bool flatBackground = false)
     {
+        FlowDirection = FlowDirection.LeftToRight; // a picture of the desktop (a cursor, a wheel), never mirrored
         _assets = assets;
         _triggerKey = triggerKey;
         Width = W;

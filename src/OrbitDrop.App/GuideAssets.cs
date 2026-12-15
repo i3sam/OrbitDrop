@@ -39,6 +39,7 @@ internal sealed class GuideAssets(OperationRegistry registry, double scale = 2.0
         var toast = new ToastWindow();
         toast.SetResult(ToastKind.Success, title, detail, canShow: true, TimeSpan.Zero);
         var root = toast.ContentRoot;
+        OrbitDrop.UI.LocUi.TranslateTree(root, new Size(372, double.PositiveInfinity));
         root.Measure(new Size(372, double.PositiveInfinity));
         root.Arrange(new Rect(0, 0, 372, root.DesiredSize.Height));
         root.UpdateLayout();

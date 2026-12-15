@@ -1,0 +1,15 @@
+{
+  "New in 1.0": "جديد في 1.0",
+  "Your {0} extra tools": "أدواتك الإضافية ({0})",
+  "Read the guide: {0} ↗": "اقرأ الدليل: {0} ↗",
+  "dark mode": "الوضع الداكن",
+  "Nothing matches “{0}”": "لا شيء يطابق «{0}»",
+  "Try a simpler word, or one of these:": "جرّب كلمة أبسط، أو إحدى هذه:",
+  "Up to {0} px": "حتى {0} px",
+  "Start dragging any file and keep holding it. Tap {0} once: the wheel opens around your pointer.": "ابدأ سحب أي ملف واستمر في الإمساك به. اضغط {0} مرة واحدة: تفتح العجلة حول المؤشر.",
+  "Try me.png": "جرّبني.png",
+  "Sample options": "خيارات نموذجية",
+  "Saved photo (compressed).jpg": "صورة محفوظة (مضغوطة).jpg",
+  "OrbitDrop settings (*.json)|*.json": "إعدادات OrbitDrop (*.json)|*.json",
+  "OrbitDrop settings (*.json)|*.json|All files|*.*": "إعدادات OrbitDrop (*.json)|*.json|كل الملفات|*.*"
+}

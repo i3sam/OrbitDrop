@@ -21,12 +21,12 @@ public sealed class MediaFoundationProvider : IOperationProvider
     private static readonly HashSet<string> VideoInputs = new(StringComparer.OrdinalIgnoreCase)
         { ".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm", ".3gp", ".mts", ".m2ts", ".ts" };
     private static readonly HashSet<string> AudioInputs = new(StringComparer.OrdinalIgnoreCase)
-        { ".mp3", ".wav", ".m4a", ".aac", ".wma", ".flac" };
+        { ".mp3", ".wav", ".m4a", ".aac", ".wma", ".flac", ".ogg", ".opus", ".oga" }; // OGG through OggAudio
 
     private sealed record Target(string Label, string Extension, bool IsVideo);
 
     private static readonly Target[] VideoTargets = [new("MP4", ".mp4", true), new("WMV", ".wmv", true)];
-    private static readonly Target[] AudioTargets = [new("MP3", ".mp3", false), new("M4A", ".m4a", false), new("WAV", ".wav", false), new("WMA", ".wma", false), new("FLAC", ".flac", false)];
+    private static readonly Target[] AudioTargets = [new("MP3", ".mp3", false), new("M4A", ".m4a", false), new("WAV", ".wav", false), new("WMA", ".wma", false), new("FLAC", ".flac", false), new("OGG", ".ogg", false)];
 
     private static readonly OperationGroup VideoCompress = new("video.compress", "Compress", "\uE73F");
     private static readonly OperationGroup AudioCompress = new("audio.compress", "Compress", "\uE73F");
@@ -70,6 +70,8 @@ public sealed class MediaFoundationProvider : IOperationProvider
                     allVideo && !t.IsVideo ? $"Extracting audio as {t.Label}" : $"Converting to {t.Label}", order);
             }
         }
+        // OGG sources are decoded by OggAudio first, so only plain conversions are offered for them.
+        if (mode == OperationMode.Tools && files.Any(OggAudio.Handles)) yield break;
         if (mode == OperationMode.Tools && files.Count == 1)
             yield return new(TrimId, ProviderId, OperationMode.Tools, "Trim", "", "Keep just the part you choose", "",
                 "Trimming", 110, NeedsInput: true);
@@ -80,7 +82,7 @@ public sealed class MediaFoundationProvider : IOperationProvider
             foreach (var p in VideoPresets)
                 yield return new($"tool.video.compress.{p.Key}", ProviderId, OperationMode.Tools, p.Label, null,
                     p.Hint, "", "Compressing video", o++, Group: VideoCompress);
-            yield return new("tool.video.mute", ProviderId, OperationMode.Tools, "Remove audio", "î",
+            yield return new("tool.video.mute", ProviderId, OperationMode.Tools, "Remove audio", "",
                 "%1", "Remove audio", "Removing audio", 130);
         }
         else if (mode == OperationMode.Tools)
@@ -113,23 +115,143 @@ public sealed class MediaFoundationProvider : IOperationProvider
                     progress.Report(await NormalizeAsync(file, context, ct));
                     continue;
                 }
+                if (operation.Id == "convert.media.ogg" || OggAudio.Handles(file))
+                {
+                    progress.Report(await OggConvertAsync(operation, file, context, ct));
+                    continue;
+                }
                 var (profile, extension, suffix) = await ProfileForAsync(operation, file);
                 if (extension == Path.GetExtension(file).ToLowerInvariant() && suffix is null)
                 {
                     progress.Report(new FileOutcome(file, OutcomeStatus.Skipped, Message: $"Already {operation.Label}"));
                     continue;
                 }
-                string output = await Task.Run(() => SafeOutput.WriteToPath(file, context.Output, extension, suffix,
-                    writeToTemp: temp => TranscodeWithFallback(file, temp, profile, context.ReportFileFraction, ct),
+                var (output, note) = await WithoutUnreadableSoundAsync(file, profile, () => Task.Run(() => SafeOutput.WriteToPath(file, context.Output, extension, suffix,
+                    writeToTemp: temp => TranscodeWithFallback(file, temp, profile, context.ReportFileFraction, ct, turn: RotationFor(operation.Id)),
                     validate: temp => ValidateContainer(temp, extension),
-                    ct, hideWhileWriting: false), ct);
-                progress.Report(new FileOutcome(file, OutcomeStatus.Succeeded, output));
+                    ct, hideWhileWriting: false), ct));
+                progress.Report(new FileOutcome(file, OutcomeStatus.Succeeded, output, note));
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
-                progress.Report(new FileOutcome(file, OutcomeStatus.Failed, Message: Friendly(ex)));
+                // 0.9.5: extracting the sound of an MKV whose sound Windows can't read says so, not "0x80004005".
+                string message = ex is not FileNotFoundException and not UnauthorizedAccessException && IsVideo(file) && Matroska.UnreadableSound(file) is { } sound
+                    ? $"This video's sound is {sound}, which Windows can't read."
+                    : Friendly(ex);
+                progress.Report(new FileOutcome(file, OutcomeStatus.Failed, Message: message));
             }
+        }
+    }
+
+    /// <summary>
+    /// 0.9.5 · Films in MKV often have DTS or Dolby TrueHD sound, which Windows can't read, and the whole conversion
+    /// failed. When the picture is fine, the video is made again without the sound, and the card says why.
+    /// </summary>
+    private static async Task<(string Output, string? Note)> WithoutUnreadableSoundAsync(string file, MediaEncodingProfile profile, Func<Task<string>> write)
+    {
+        try { return (await write(), null); }
+        catch (Exception ex) when (ex is not OperationCanceledException && profile.Video is not null && profile.Audio is not null
+            && Matroska.UnreadableSound(file) is not null)
+        {
+            profile.Audio = null;
+            return (await write(), $"No sound: it's {Matroska.UnreadableSound(file)}, which Windows can't read");
+        }
+    }
+
+    /// <summary>
+    /// The source's size, frame rate, bitrate and length. Windows' file properties leave these empty for MKV and WebM,
+    /// so the gaps come from Media Foundation itself (0.9.5: Compress didn't shrink MKVs, Trim made them 720p and
+    /// 60 fps became 30). The bitrate, when Windows doesn't say, is the file's size over its length.
+    /// </summary>
+    private sealed record SourceVideo(uint Width, uint Height, double Fps, uint Bitrate, TimeSpan Duration);
+
+    private static async Task<SourceVideo> SourceVideoAsync(string file)
+    {
+        var storage = await StorageFile.GetFileFromPathAsync(file);
+        var props = await storage.Properties.GetVideoPropertiesAsync();
+        var rate = await storage.Properties.RetrievePropertiesAsync(["System.Video.FrameRate"]);
+        double fps = rate.TryGetValue("System.Video.FrameRate", out var fr) && fr is uint milli and > 0 ? milli / 1000.0 : 0;
+        if (Matroska.FrameRate(file) is > 0 and var own) fps = own; // Windows halves an MKV's frame rate
+        uint w = props.Width, h = props.Height;
+        var duration = props.Duration;
+        if (w == 0 || h == 0 || fps == 0 || duration == TimeSpan.Zero)
+        {
+            var probe = await Task.Run(() => VideoProbe.Read(file));
+            if (w == 0 || h == 0) (w, h) = (probe.Width, probe.Height);
+            if (fps == 0) fps = probe.Fps;
+            if (duration == TimeSpan.Zero) duration = probe.Duration;
+        }
+        uint bitrate = props.Bitrate;
+        if (bitrate == 0 && duration.TotalSeconds > 0)
+            bitrate = (uint)Math.Min(uint.MaxValue, new FileInfo(file).Length * 8 / duration.TotalSeconds);
+        return new SourceVideo(w, h, fps, bitrate, duration);
+    }
+
+    /// <summary>
+    /// An "as the source" profile, with an MKV's real frame rate: Windows reads half of it from MKV files and drops
+    /// every other frame to match (0.9.5).
+    /// </summary>
+    private static MediaEncodingProfile OwnFrameRate(MediaEncodingProfile profile, string file)
+    {
+        if (profile.Video is not null && Matroska.FrameRate(file) is > 0 and var fps) KeepFrameRate(profile, fps);
+        return profile;
+    }
+
+    /// <summary>Copies the source's frame rate into the profile; left as the profile's own when it's unknown.</summary>
+    private static void KeepFrameRate(MediaEncodingProfile profile, double fps)
+    {
+        if (fps <= 0) return;
+        profile.Video.FrameRate.Numerator = (uint)Math.Round(fps * 1000); // frames per 1000 seconds
+        profile.Video.FrameRate.Denominator = 1000;
+    }
+
+    /// <summary>
+    /// Conversions that involve OGG. From OGG (voice notes): decode to WAV, then Windows writes the target (WAV as is).
+    /// To OGG: Windows decodes the source to 48 kHz WAV (the rate Opus works at), then Concentus writes Ogg Opus.
+    /// </summary>
+    private static async Task<FileOutcome> OggConvertAsync(OperationDescriptor operation, string file, OperationContext context, CancellationToken ct)
+    {
+        string target = "." + operation.Id["convert.media.".Length..];
+        if (OggAudio.Handles(file) && target == ".ogg" && Path.GetExtension(file).Equals(".ogg", StringComparison.OrdinalIgnoreCase))
+            return new FileOutcome(file, OutcomeStatus.Skipped, Message: "Already OGG");
+        string scratch = Path.Combine(Path.GetTempPath(), "OrbitDrop-ogg-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(scratch);
+        try
+        {
+            void Report(double f) => context.ReportFileFraction?.Invoke(f);
+            string output = await Task.Run(() => SafeOutput.WriteToPath(file, context.Output, target, null,
+                writeToTemp: temp =>
+                {
+                    string source = file;
+                    if (OggAudio.Handles(file))
+                    {
+                        source = Path.Combine(scratch, "decoded.wav");
+                        OggAudio.DecodeToWav(file, source, f => Report(f * (target == ".wav" ? 1 : 0.5)), ct);
+                        if (target == ".wav") { File.Copy(source, temp, overwrite: true); return; }
+                    }
+                    if (target == ".ogg")
+                    {
+                        string pcm = Path.Combine(scratch, "48k.wav");
+                        File.WriteAllBytes(pcm, []);
+                        var wav = MediaEncodingProfile.CreateWav(AudioEncodingQuality.High);
+                        wav.Audio = AudioEncodingProperties.CreatePcm(48000, 2, 16);
+                        TranscodeWithFallback(source, pcm, wav, f => Report(0.5 + f * 0.3), ct);
+                        OggAudio.EncodeOpus(pcm, temp, 128_000, ct);
+                        Report(1);
+                        return;
+                    }
+                    var (profile, _, _) = ProfileForAsync(operation, file).GetAwaiter().GetResult();
+                    TranscodeWithFallback(source, temp, profile, f => Report(0.5 + f * 0.5), ct);
+                },
+                validate: temp => ValidateContainer(temp, target),
+                ct, hideWhileWriting: false), ct);
+            return new FileOutcome(file, OutcomeStatus.Succeeded, output);
+        }
+        catch (InvalidDataException ex) { return new FileOutcome(file, OutcomeStatus.Failed, Message: ex.Message); }
+        finally
+        {
+            try { Directory.Delete(scratch, recursive: true); } catch { /* best effort */ }
         }
     }
 
@@ -137,15 +259,15 @@ public sealed class MediaFoundationProvider : IOperationProvider
     {
         switch (op.Id)
         {
-            case "convert.media.mp4": return (MediaEncodingProfile.CreateMp4(VideoEncodingQuality.Auto), ".mp4", null);
-            case "convert.media.wmv": return (MediaEncodingProfile.CreateWmv(VideoEncodingQuality.Auto), ".wmv", null);
+            case "convert.media.mp4": return (OwnFrameRate(MediaEncodingProfile.CreateMp4(VideoEncodingQuality.Auto), file), ".mp4", null);
+            case "convert.media.wmv": return (OwnFrameRate(MediaEncodingProfile.CreateWmv(VideoEncodingQuality.Auto), file), ".wmv", null);
             case "convert.media.mp3": return (MediaEncodingProfile.CreateMp3(AudioEncodingQuality.High), ".mp3", null);
             case "convert.media.m4a": return (MediaEncodingProfile.CreateM4a(AudioEncodingQuality.High), ".m4a", null);
             case "convert.media.wav": return (MediaEncodingProfile.CreateWav(AudioEncodingQuality.High), ".wav", null);
             case "convert.media.wma": return (MediaEncodingProfile.CreateWma(AudioEncodingQuality.High), ".wma", null);
             case "tool.video.mute":
             {
-                var p = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.Auto);
+                var p = OwnFrameRate(MediaEncodingProfile.CreateMp4(VideoEncodingQuality.Auto), file);
                 p.Audio = null;
                 return (p, ".mp4", "no audio");
             }
@@ -155,16 +277,14 @@ public sealed class MediaFoundationProvider : IOperationProvider
                 var preset = VideoPresets.Single(v => id == $"tool.video.compress.{v.Key}");
                 // An explicit profile, as for trimming: Auto with a changed size leaves the frame rate unset, which
                 // some sources (60 fps game recordings) and encoders refuse with no reason given.
-                var source = await StorageFile.GetFileFromPathAsync(file);
-                var props = await source.Properties.GetVideoPropertiesAsync();
+                var props = await SourceVideoAsync(file);
                 var p = MediaEncodingProfile.CreateMp4(props.Width > 0 && props.Height > 0 ? VideoEncodingQuality.HD1080p : VideoEncodingQuality.Auto);
-                double fps = await KeepFrameRateAsync(p, source);
+                double fps = props.Fps;
+                KeepFrameRate(p, fps);
                 if (preset.BoxW == 0)
                 {
-                    // Same resolution, half the bitrate. Windows may not report a bitrate; estimate it from size Ã· length.
+                    // Same resolution, half the bitrate (estimated from size over length when Windows doesn't say).
                     uint bitrate = props.Bitrate;
-                    if (bitrate == 0 && props.Duration.TotalSeconds > 0)
-                        bitrate = (uint)Math.Min(uint.MaxValue, new FileInfo(file).Length * 8 / props.Duration.TotalSeconds);
                     (uint w, uint h) = FitWithin(props.Width, props.Height, 7680, 4320);
                     if (w > 0 && h > 0) { p.Video.Width = w; p.Video.Height = h; }
                     if (bitrate > 0) p.Video.Bitrate = (uint)Math.Max(300_000, bitrate * 0.5 - 128_000);
@@ -200,22 +320,6 @@ public sealed class MediaFoundationProvider : IOperationProvider
     }
 
     /// <summary>
-    /// Copies the source's frame rate into the profile; left as the profile's own when Windows doesn't report one.
-    /// Returns the frame rate copied, or 0 when it is unknown.
-    /// </summary>
-    private static async Task<double> KeepFrameRateAsync(MediaEncodingProfile profile, StorageFile source)
-    {
-        var rate = await source.Properties.RetrievePropertiesAsync(["System.Video.FrameRate"]);
-        if (rate.TryGetValue("System.Video.FrameRate", out var fr) && fr is uint milli and > 0)
-        {
-            profile.Video.FrameRate.Numerator = milli; // frames per 1000 seconds
-            profile.Video.FrameRate.Denominator = 1000;
-            return milli / 1000.0;
-        }
-        return 0;
-    }
-
-    /// <summary>
     /// Bitrate for a resolution preset: about 2.6 bits per pixel per second (≈2.4 Mbps at 720p, 5.4 at 1080p), and up to
     /// 1.5× that at 60 fps, which has twice the frames to spend it on. The extra never takes the output above 80% of the
     /// source's bitrate, so a high-frame-rate video that was already small doesn't grow.
@@ -238,7 +342,8 @@ public sealed class MediaFoundationProvider : IOperationProvider
     {
         var storage = await StorageFile.GetFileFromPathAsync(file);
         var props = await storage.Properties.GetMusicPropertiesAsync(); // Duration is filled in for video too
-        return props.Duration;
+        if (props.Duration > TimeSpan.Zero) return props.Duration;
+        return await Task.Run(() => VideoProbe.Read(file).Duration); // 0.9.5: when Windows doesn't know it
     }
 
     /// <summary>Keeps <paramref name="range"/>: video becomes MP4, audio keeps its format where Windows can write it.</summary>
@@ -253,9 +358,8 @@ public sealed class MediaFoundationProvider : IOperationProvider
         if (IsVideo(file))
         {
             profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD720p);
-            var source = await StorageFile.GetFileFromPathAsync(file);
-            var props = await source.Properties.GetVideoPropertiesAsync();
-            await KeepFrameRateAsync(profile, source); // HD720p alone would turn a 60 fps recording into 30
+            var props = await SourceVideoAsync(file);
+            KeepFrameRate(profile, props.Fps); // HD720p alone would turn a 60 fps recording into 30
             var (w, h) = FitWithin(props.Width, props.Height, 3840, 2160);
             if (w > 0 && h > 0)
             {
@@ -266,31 +370,27 @@ public sealed class MediaFoundationProvider : IOperationProvider
             extension = ".mp4";
         }
         else (profile, extension) = SameKindAudio(file, lossyOnly: false);
-        string output = await Task.Run(() => SafeOutput.WriteToPath(file, context.Output, extension, "trimmed",
+        var (output, note) = await WithoutUnreadableSoundAsync(file, profile, () => Task.Run(() => SafeOutput.WriteToPath(file, context.Output, extension, "trimmed",
             writeToTemp: temp => TranscodeWithFallback(file, temp, profile, context.ReportFileFraction, ct, range, duration),
             validate: temp => ValidateContainer(temp, extension),
-            ct, hideWhileWriting: false), ct);
-        return new FileOutcome(file, OutcomeStatus.Succeeded, output);
+            ct, hideWhileWriting: false), ct));
+        return new FileOutcome(file, OutcomeStatus.Succeeded, output, note);
     }
 
-    /// <summary>
-    /// Transcodes with hardware encoding, and if the graphics driver can't do it (no GPU, as on servers, or a driver
-    /// that refuses the settings: a generic E_FAIL, or a transcode Windows won't prepare without saying why), once
-    /// more with Windows' software encoder. MP4 retries on the file-based pipeline, which reads some recordings the
-    /// stream-based one refuses. Each attempt starts from an empty output. (Issue #3, diagnosed by teecil.)
-    /// </summary>
+    private static MediaRotation? RotationFor(string id) => null;
+
     private static void TranscodeWithFallback(string file, string temp, MediaEncodingProfile profile, Action<double>? fraction,
-        CancellationToken ct, TrimRange? range = null, TimeSpan duration = default)
+        CancellationToken ct, TrimRange? range = null, TimeSpan duration = default, MediaRotation? turn = null)
     {
         try
         {
-            TranscodeAsync(file, temp, profile, fraction, ct, range, duration).GetAwaiter().GetResult();
+            TranscodeAsync(file, temp, profile, fraction, ct, range, duration, turn: turn).GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is not OperationCanceledException
             && (ex.HResult == unchecked((int)0x80004005) || ex is MediaFormatException { Unexplained: true }))
         {
             bool fileBased = range is not null || profile.Container?.Subtype == "MPEG4";
-            try { TranscodeAsync(file, temp, profile, fraction, ct, range, duration, hardware: false, fileBased).GetAwaiter().GetResult(); }
+            try { TranscodeAsync(file, temp, profile, fraction, ct, range, duration, hardware: false, fileBased, turn).GetAwaiter().GetResult(); }
             catch (Exception retry) when (retry is not OperationCanceledException && VideoFormat.Describe(file) is { } format)
             {
                 // Windows gives no reason worth showing: say what the video is, so the person (and a bug report) knows.
@@ -373,7 +473,7 @@ public sealed class MediaFoundationProvider : IOperationProvider
 
     private static async Task TranscodeAsync(string file, string destinationPath, MediaEncodingProfile profile,
         Action<double>? fraction, CancellationToken ct, TrimRange? trim = null, TimeSpan duration = default, bool hardware = true,
-        bool fileBased = false)
+        bool fileBased = false, MediaRotation? turn = null)
     {
         fileBased |= trim is not null;
         // A failed earlier attempt may have left bytes behind, and the file-based pipeline writes over them without
@@ -387,6 +487,12 @@ public sealed class MediaFoundationProvider : IOperationProvider
         using IRandomAccessStream? input = fileBased ? null : await source.OpenAsync(FileAccessMode.Read);
         using IRandomAccessStream? output = fileBased ? null : await destination.OpenAsync(FileAccessMode.ReadWrite);
         var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = hardware };
+        if (turn is { } rotation)
+        {
+            // Windows' own video processor turns each frame; the profile already has the turned size.
+            var effect = new Windows.Media.Effects.VideoTransformEffectDefinition { Rotation = rotation };
+            transcoder.AddVideoEffect(effect.ActivatableClassId, true, effect.Properties);
+        }
         if (trim is not null)
         {
             // Both are positions in the source: output starts at TrimStartTime and stops at TrimStopTime.
@@ -427,6 +533,7 @@ public sealed class MediaFoundationProvider : IOperationProvider
             ".mp3" => (head[0] == 'I' && head[1] == 'D' && head[2] == '3') || (head[0] == 0xFF && (head[1] & 0xE0) == 0xE0),
             ".wmv" or ".wma" => head[0] == 0x30 && head[1] == 0x26 && head[2] == 0xB2 && head[3] == 0x75, // ASF header GUID
             ".flac" => head[0] == 'f' && head[1] == 'L' && head[2] == 'a' && head[3] == 'C',
+            ".ogg" => head[0] == 'O' && head[1] == 'g' && head[2] == 'g' && head[3] == 'S',
             _ => true,
         };
         return ok ? null : $"the output isn't a valid {extension.TrimStart('.').ToUpperInvariant()} file";
@@ -444,8 +551,8 @@ public sealed class MediaFoundationProvider : IOperationProvider
 
     public IEnumerable<(string Category, string Detail)> DescribeCapabilities()
     {
-        yield return ("Video", "MP4, WMV Â· extract audio Â· compress (720p, 1080p, 480p, half size) Â· remove audio (via Windows Media Foundation)");
-        yield return ("Audio", "MP3, M4A, WAV, WMA, FLAC Â· compress (128/96/64 kbps) Â· mono/stereo");
+        yield return ("Video", "MP4, WMV · extract audio · compress (720p, 1080p, 480p, half size) · remove audio (via Windows Media Foundation)");
+        yield return ("Audio", "MP3, M4A, WAV, WMA, FLAC, OGG (also from WhatsApp, Telegram and Discord voice notes) · compress (128/96/64 kbps) · mono/stereo");
     }
 
     /// <param name="Unexplained">Windows refused without a reason, which is often the hardware encoder: worth a retry.</param>

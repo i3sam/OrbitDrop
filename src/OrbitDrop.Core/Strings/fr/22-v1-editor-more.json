@@ -1,0 +1,23 @@
+{
+  "Couldn't save": "Impossible d'enregistrer",
+  "Wallpaper": "Fond d'écran",
+  "now": "maintenant",
+  "frames": "images",
+  "Pictures": "Images",
+  "Music": "Musique",
+  "All files": "Tous les fichiers",
+  "Glass look": "Effet verre",
+  "Your desktop shows through Settings and OrbitDrop's windows, softly blurred. Turn it off for a plain background. Also follows Windows' 'Transparency effects' setting.": "Votre Bureau transparaît à travers les Paramètres et les fenêtres d'OrbitDrop, doucement flouté. Désactivez pour un fond uni. Suit aussi le réglage « Effets de transparence » de Windows.",
+  "Back {0}": "Retour {0}",
+  "Hex": "Hex",
+  "{0} words": "{0} mots",
+  "{0} characters": "{0} caractères",
+  "lowercase": "minuscules",
+  "QR code": "QR code",
+  "just now": "à l'instant",
+  "{0} h ago": "il y a {0} h",
+  "{0}% smaller": "{0} % plus léger",
+  "Closed {0}": "{0} fermé",
+  "Select": "Sélectionner",
+  "Quality": "Qualité"
+}

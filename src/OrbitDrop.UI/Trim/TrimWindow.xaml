@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Icon="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop.ico"
         Background="{DynamicResource Orbit.SurfaceBase}"
-        FontFamily="{StaticResource Orbit.Font.Text}">
+        FontFamily="{DynamicResource Orbit.Font.Text}">
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="0,0,0,1" Padding="16,10">
             <DockPanel>

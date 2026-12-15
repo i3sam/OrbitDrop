@@ -2,4 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Translation tables (see Loc.cs): OrbitDrop.Core.Strings.<lang>.<file>.json -->
+    <EmbeddedResource Include="Strings\**\*.json" />
+  </ItemGroup>
 </Project>

@@ -21,6 +21,7 @@ public static class DataObjectReader
     private const short CF_UNICODETEXT = 13;
     private static readonly short CfChromiumCustom = (short)Win32.RegisterClipboardFormat("Chromium Web Custom MIME Data Format");
     private static readonly short CfUrlW = (short)Win32.RegisterClipboardFormat("UniformResourceLocatorW");
+    private static readonly short CfFileGroupW = (short)Win32.RegisterClipboardFormat("FileGroupDescriptorW");
     private static readonly short CfFileNameW = (short)Win32.RegisterClipboardFormat("FileNameW");
 
     /// <summary>
@@ -51,7 +52,44 @@ public static class DataObjectReader
             if (name != "CF_HDROP") Diagnostics.Write($"Drag data: {found.Length} file(s) from {name}");
             return found;
         }
+        // A link dragged out of a browser (0.9.1): it becomes a .url shortcut, so the wheel can save the page as a PDF.
+        try
+        {
+            if (ReadWebLink(data) is { } link)
+            {
+                Diagnostics.Write("Drag data: a web link");
+                return [OrbitDrop.Core.WebLink.Shortcut(link.Url, link.Title)];
+            }
+        }
+        catch (Exception ex) { Diagnostics.Write($"Drag data: web link unreadable ({ex.Message})"); }
         return [];
+    }
+
+    /// <summary>
+    /// A link dragged out of a browser: its address, and the page's title (browsers offer the link as a "Title.url"
+    /// file). Null for anything else, a picture dragged out of a page included (that's offered as "picture.jpg").
+    /// </summary>
+    public static (Uri Url, string? Title)? ReadWebLink(ComIDataObject data)
+    {
+        if (ReadBytes(data, CfUrlW) is not { } bytes) return null;
+        var url = OrbitDrop.Core.WebLink.Parse(Encoding.Unicode.GetString(bytes).TrimEnd('\0').Split('\n')[0]);
+        if (url is null) return null;
+        string? title = null;
+        if (ReadBytes(data, CfFileGroupW) is { } group)
+        {
+            if (FirstFileName(group) is not { } name || !name.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) return null;
+            title = Path.GetFileNameWithoutExtension(name);
+        }
+        return (url, title);
+    }
+
+    /// <summary>The first name in a FILEGROUPDESCRIPTORW (a count, then 592-byte FILEDESCRIPTORW entries, the name at offset 72), when there's exactly one.</summary>
+    public static string? FirstFileName(byte[] group)
+    {
+        if (group.Length < 4 + 592 || BitConverter.ToInt32(group, 0) != 1) return null;
+        string name = Encoding.Unicode.GetString(group, 4 + 72, 520);
+        int end = name.IndexOf('\0');
+        return end > 0 ? name[..end] : name.Length > 0 && end < 0 ? name : null;
     }
 
     /// <summary>One entry of Chromium's custom web data: "CodeFiles" (JSON paths), "ResourceURLs" (JSON URIs) or "text/uri-list".</summary>

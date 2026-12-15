@@ -1,0 +1,21 @@
+{
+  "// 1.0.4": "Second sweep: the Editor, the PDF editor, gifts, custom actions and tutorial steps.",
+  "Running {0}": "جارٍ تشغيل {0}",
+  "Stamp": "ختم",
+  "{n0} picked": "المحدد: {0}",
+  "{n0} marks": "العلامات: {0}",
+  "Size in pixels": "الحجم بالبكسل",
+  "File size (optional)": "حجم الملف (اختياري)",
+  "With a file size, the picture is saved as a JPG, the type forms accept.": "عند تحديد حجم الملف، تُحفظ الصورة بصيغة JPG، الصيغة التي تقبلها النماذج.",
+  "Crop to fill (nothing gets stretched)": "قص للملء (لا شيء يتمدد)",
+  "Stretch to the exact size": "تمديد إلى الحجم الدقيق",
+  "Translate": "ترجمة",
+  "Read on this PC by Windows. Translate opens Bing Translator in your browser with these words.": "قرأها Windows على هذا الجهاز. «ترجمة» يفتح مترجم Bing في متصفحك بهذه الكلمات.",
+  "Read on your PC by Windows, in your Windows languages. Translate opens Bing Translator in your browser.": "يقرؤها Windows على جهازك، بلغات Windows لديك. «ترجمة» يفتح مترجم Bing في متصفحك.",
+  "Text: {0}": "نص: {0}",
+  "Label: {0}": "ملصق: {0}",
+  "Photo": "صورة",
+  "{n0} × {n1} pixels": "{0} × {1} بكسل",
+  "to": "إلى",
+  "Step {n0}": "الخطوة {0}"
+}

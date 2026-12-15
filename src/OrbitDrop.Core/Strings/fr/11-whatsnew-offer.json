@@ -1,0 +1,10 @@
+{
+  "hours": "heures",
+  "minutes": "minutes",
+  "seconds": "secondes",
+  "used {n0} times": "utilisé {0|# fois|# fois}",
+  "Join the Discord": "Rejoindre le Discord",
+  "Join the OrbitDrop community": "Rejoignez la communauté OrbitDrop",
+  "Convert to": "Convertir en",
+  "Point at a file": "Pointez un fichier"
+}

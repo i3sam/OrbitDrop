@@ -5,6 +5,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OrbitDrop.Core/OrbitDrop.Core.csproj" />
+    <PackageReference Include="ZXing.Net" Version="0.16.10" />
     <ProjectReference Include="../OrbitDrop.Conversion/OrbitDrop.Conversion.csproj" />
+    <ProjectReference Include="../OrbitDrop.Infrastructure/OrbitDrop.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Save a link as PDF: Windows' own web engine (Microsoft, BSD-style licence). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4022.49" />
   </ItemGroup>
 </Project>

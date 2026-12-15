@@ -32,6 +32,11 @@ public sealed class InteractionController : IDropSink, IDisposable
         public bool EnterSeen, OverWheel, Dropped;
         /// <summary>The drag came from inside a ZIP (or a phone or an email): there are no real files to work on.</summary>
         public bool FromArchive;
+        /// <summary>
+        /// The drag started in another app (not File Explorer, the desktop or OrbitDrop): it may be text, a layer or a
+        /// browser tab. The wheel opens out of sight and only shows once the drag turns out to carry files.
+        /// </summary>
+        public bool OtherApp;
         /// <summary>Set when Convert had nothing for these files and the wheel opened in another mode.</summary>
         public string? UnsupportedNote;
         public Win32.POINT Anchor;
@@ -62,6 +67,11 @@ public sealed class InteractionController : IDropSink, IDisposable
     private DispatcherTimer? _previewTimer;
     private readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(30) };
     private readonly DispatcherTimer _dwell = new() { Interval = TimeSpan.FromMilliseconds(DwellMs) };
+    /// <summary>
+    /// How long a wheel opened out of sight (a drag from another app) waits to hear what's being dragged. A drag says so
+    /// within about 0.1 s; after this it shows itself with "Move here", as it always did.
+    /// </summary>
+    private readonly DispatcherTimer _hiddenWait = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Func<OperationDescriptor, FileSet, Win32.POINT, Task<(bool Ok, object? Input)>> _askInput;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
 
@@ -83,6 +93,12 @@ public sealed class InteractionController : IDropSink, IDisposable
         _settings = settings;
         _context = context;
         _shell = shell;
+        _hiddenWait.Tick += (_, _) =>
+        {
+            _hiddenWait.Stop();
+            if (_session is { EnterSeen: false } && _wheel.IsHidden) { _wheel.Reveal(animate: true); Log.Info("Wheel shown: the drag hasn't said what it carries yet"); }
+        };
+
 
         _dropTarget = new NativeDropTarget(wheel.Handle, this);
         int hr = _dropTarget.Register();
@@ -102,20 +118,50 @@ public sealed class InteractionController : IDropSink, IDisposable
     /// <summary>Every finished job: (input files, files written). Used by the guide's practice step.</summary>
     public event Action<IReadOnlyList<string>, IReadOnlyList<string>>? JobFinished;
 
-    /// <summary>Every finished job: the option that ran and the files it wrote (counts free tries of paid options).</summary>
+    /// <summary>Every finished job: the option that ran and the files it wrote.</summary>
     public event Action<OperationDescriptor, IReadOnlyList<string>>? OperationFinished;
 
     private string TriggerName => _settings().TriggerKey == TriggerKey.Ctrl ? "Ctrl" : "Shift";
 
+    /// <summary>
+    /// Held while picking a format: the result goes to the clipboard instead of next to the file (0.9.2, "Copy instead
+    /// of save"). Ctrl, or Alt when Ctrl is the wheel key.
+    /// </summary>
+    private bool CopyKeyDown => Win32.IsDown(_settings().TriggerKey == TriggerKey.Ctrl ? 0x12 : 0x11);
+    private string CopyKeyName => _settings().TriggerKey == TriggerKey.Ctrl ? "Alt" : "Ctrl";
+
+    /// <summary>A fresh folder for clipboard results; the ones from earlier copies are cleared (they've been pasted or replaced).</summary>
+    private static string NewClipboardFolder()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "OrbitDrop", "Clipboard");
+        try
+        {
+            if (Directory.Exists(root))
+                foreach (var old in Directory.GetDirectories(root))
+                    if (Directory.GetCreationTimeUtc(old) < DateTime.UtcNow.AddMinutes(-2)) try { Directory.Delete(old, recursive: true); } catch { }
+        }
+        catch { /* best effort */ }
+        string folder = Path.Combine(root, DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
     // ------------------------------------------------------------------ session lifecycle
+
+    /// <summary>Another wheel (Dock, Scenes) is open: Shift doesn't open this one over it.</summary>
+    public Func<bool> Suspended { get; set; } = () => false;
+
+    /// <summary>Closes this wheel because another one is opening.</summary>
+    public void Cancel() => Dismiss(confirmed: false, "another wheel opened");
 
     private void OnTrigger()
     {
         if (_session is not null) { CycleMode(); return; }
+        if (Suspended()) return;
         Open();
     }
 
-    /// <summary>The page the wheel opens on (the app passes the user's choice when the upgrade is unlocked).</summary>
+    /// <summary>The page the wheel opens on.</summary>
     public Func<OperationMode> StartMode { get; set; } = () => OperationMode.Convert;
 
     private void Open()
@@ -124,11 +170,17 @@ public sealed class InteractionController : IDropSink, IDisposable
         _deferredDismiss?.Stop();
         long t0 = Stopwatch.GetTimestamp();
         var cursor = ScreenInfo.CursorPosition;
-        _session = new Session { Anchor = cursor, OpenedAt = t0, Mode = StartMode() };
+        // A drag from another app (Photoshop, a browser, a game's launcher…) may be text, a layer or a tab: the wheel
+        // opens out of sight, hears what's being dragged, and only shows for files. So it never flashes up, or sits in
+        // the way, when someone just holds Shift while dragging something else.
+        bool otherApp = !_detector.SourceIsExplorer;
+        _session = new Session { Anchor = cursor, OpenedAt = t0, Mode = StartMode(), OtherApp = otherApp };
         _detector.SessionOpen = true;
         _wheel.SetContent(_session.Mode, [], "Move here", "", animate: false);
-        _wheel.Open(cursor, WheelGeometry.SizeFactor(_settings().WheelSize), animate: true);
-        Log.Info($"Wheel opened in {Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1} ms");
+        _wheel.Open(cursor, WheelGeometry.SizeFactor(_settings().WheelSize), animate: true, hidden: otherApp);
+        _hiddenWait.Stop();
+        if (otherApp) _hiddenWait.Start();
+        Log.Info($"Wheel opened in {Stopwatch.GetElapsedTime(t0).TotalMilliseconds:F1} ms{(otherApp ? " (out of sight until the drag from another app says it carries files)" : "")}");
     }
 
     /// <summary>
@@ -259,6 +311,7 @@ public sealed class InteractionController : IDropSink, IDisposable
         _deferredDismiss?.Stop();
         _dwell.Stop();
         _hover.Stop();
+        _hiddenWait.Stop();
         if (_session is null && !_wheel.IsVisible) return;
         _session?.EstimateCts?.Cancel();
         _session = null;
@@ -279,6 +332,15 @@ public sealed class InteractionController : IDropSink, IDisposable
             s.Files = new FileSet(files);
             s.FromArchive = files.Length == 0 && _dropTarget.LastDragFromArchive;
             Log.Info($"DragEnter after {Stopwatch.GetElapsedTime(s.OpenedAt).TotalMilliseconds:F1} ms: {s.Files.Count} file(s)");
+            _hiddenWait.Stop();
+            if (s.OtherApp && s.Files.IsEmpty && !s.FromArchive)
+            {
+                // Text, a layer, a browser tab from another app: nothing for OrbitDrop. It leaves, and stays away
+                // for the rest of this drag, so that app's own Shift + drag carries on untouched.
+                _detector.MuteUntilRelease();
+                Dismiss(confirmed: false, "a drag from another app with no files in it");
+                return;
+            }
             // Never open on an empty ring: start in the first mode that has options and say why.
             var preferred = StartMode();
             var start = NextMode(s, preferred, includeCurrent: true);
@@ -287,6 +349,7 @@ public sealed class InteractionController : IDropSink, IDisposable
             s.Mode = start;
             Refresh(animate: false);
             StartEstimates(s);
+            _wheel.Reveal(animate: true); // only if it opened out of sight (a drag from another app): there are files, show it
         }
         OnDragOver(pt);
     }
@@ -315,6 +378,7 @@ public sealed class InteractionController : IDropSink, IDisposable
             }
             // Formats read "Convert to PNG"; tools and actions already say what they do, so show the file instead.
             string line = EstimateLine(s, item.Id) ?? (item.DropText == "%1" ? Summary(s).Detail : item.DropText.Replace("%1", item.DropInsert));
+            if (item.Mode == OperationMode.Convert && CopyKeyDown) line = "Copies it, no file saved · paste anywhere";
             _wheel.SetHub(item.Label, line);
             return new(true, item.DropText, item.DropInsert);
         }
@@ -401,8 +465,39 @@ public sealed class InteractionController : IDropSink, IDisposable
         if (settings.LastUsedFirst) RememberChoice?.Invoke(WheelMemory.KeyFor(item.Mode, set), WheelOrder.SlotKey(item));
         var context = _context() with { Input = input };
         if (s.OutputFolder is { } folder) context = context with { Output = new OutputOptions(OutputLocation.Folder, folder) };
+        bool toClipboard = item.Mode == OperationMode.Convert && CopyKeyDown;
+        if (toClipboard) context = context with { Output = new OutputOptions(OutputLocation.Folder, NewClipboardFolder()) };
         var anchor = s.Anchor;
         var job = _jobs.Enqueue(item, set, context);
+        if (toClipboard)
+        {
+            Log.Info($"{CopyKeyName} held: {item.Id} goes to the clipboard");
+            job.Changed += j =>
+            {
+                if (!j.IsFinished) return;
+                var copied = j.Outcomes.Where(o => o.Output is not null).Select(o => o.Output!).ToList();
+                foreach (var o in j.Outcomes.Where(o => o.Status == OutcomeStatus.Failed)) Log.Warn($"  {Log.Path(o.Source)}: {o.Message}");
+                if (copied.Count == 0)
+                {
+                    var failed = j.Outcomes.FirstOrDefault(o => o.Status == OutcomeStatus.Failed);
+                    _toasts.ShowMessage(ToastKind.Error, "Nothing was copied", failed?.Message ?? "There was nothing to convert.", anchor);
+                    return;
+                }
+                try
+                {
+                    _shell.CopyFiles(copied);
+                    _toasts.ShowMessage(ToastKind.Success, copied.Count == 1 ? $"Copied as {item.Label}" : $"{copied.Count} files copied as {item.Label}",
+                        "Paste it anywhere with Ctrl + V. Nothing was saved next to your file.", anchor, TimeSpan.FromSeconds(3));
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Copy to the clipboard failed", ex);
+                    _toasts.ShowMessage(ToastKind.Error, "Couldn't copy it", "Another app is using the clipboard. Try again.", anchor);
+                }
+                JobFinished?.Invoke(j.Files, copied);
+            };
+            return;
+        }
         _toasts.ShowJob(job, anchor, _shell.Reveal, settings.OfferUndo ? Recycle : null);
         job.Changed += j =>
         {
@@ -423,6 +518,11 @@ public sealed class InteractionController : IDropSink, IDisposable
         Log.Info($"Undo: {n} item(s) moved to the Recycle Bin");
         return n;
     }
+
+    // ------------------------------------------------------------------ 1.0: Photo filters show the photo itself
+
+
+
 
     // ------------------------------------------------------------------ keyboard flow (selected files + shortcut)
 

@@ -220,7 +220,8 @@ public sealed class WheelEditor : FrameworkElement
 
     private FormattedText Text(string s, FontFamily family, double size, FontWeight weight, Brush brush, double maxWidth)
     {
-        var t = new FormattedText(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+        // The editor itself is drawn left to right; its words are in the app's language and read that way.
+        var t = new FormattedText(OrbitDrop.Core.Loc.T(s), CultureInfo.CurrentUICulture, OrbitDrop.Core.Loc.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             new Typeface(family, FontStyles.Normal, weight, FontStretches.Normal), size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip)
         { TextAlignment = TextAlignment.Center, MaxTextWidth = maxWidth, Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = 2 };
         return t;

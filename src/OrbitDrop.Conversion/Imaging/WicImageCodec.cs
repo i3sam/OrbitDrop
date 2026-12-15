@@ -27,13 +27,24 @@ public static class WicImageCodec
     /// <summary>Read only (drawn by <see cref="SvgCodec"/>); results that keep the format become PNG.</summary>
     public static readonly ImageFormat Svg = new("SVG", ".svg", true);
 
+    /// <summary>0.9.4: made by <see cref="MagickCodec"/> (game textures, developers' and scanners' formats).</summary>
+    public static readonly ImageFormat Dds = new("DDS", ".dds", true), Tga = new("TGA", ".tga", true),
+        Qoi = new("QOI", ".qoi", true), Jp2 = new("JP2", ".jp2", true);
+
     /// <summary>Output formats, in wheel order.</summary>
     public static IReadOnlyList<ImageFormat> OutputFormats { get; } = [Png, Jpg, Webp, Bmp, Tiff, Gif, Jfif];
+
+    /// <summary>0.9.4: more outputs, on the Convert page's "More" slice.</summary>
+    public static IReadOnlyList<ImageFormat> MoreOutputFormats { get; } = [Dds, Tga, Qoi, Jp2];
 
     private static readonly Dictionary<string, ImageFormat> InputByExtension = new(StringComparer.OrdinalIgnoreCase)
     {
         [".png"] = Png, [".jpg"] = Jpg, [".jpeg"] = Jpg, [".jpe"] = Jpg, [".jfif"] = Jfif, [".webp"] = Webp,
         [".bmp"] = Bmp, [".dib"] = Bmp, [".tif"] = Tiff, [".tiff"] = Tiff, [".gif"] = Gif, [".svg"] = Svg,
+        // Read by AvifCodec (with transparency), so it doesn't need the Store's AV1/HEIF extensions.
+        [".avif"] = new("AVIF", ".avif", true),
+        // 0.9.6: HEIC too (iPhone photos), on every PC: Windows only reads it with the paid HEVC extension.
+        [".heic"] = new("HEIC", ".heic", false), [".heif"] = new("HEIC", ".heif", false),
     };
 
     /// <summary>
@@ -42,8 +53,7 @@ public static class WicImageCodec
     /// </summary>
     private static readonly Dictionary<string, ImageFormat> OptionalInputs = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".heic"] = new("HEIC", ".heic", false), [".heif"] = new("HEIC", ".heif", false),
-        [".avif"] = new("AVIF", ".avif", true), [".jxl"] = new("JXL", ".jxl", true), [".jxr"] = new("JXR", ".jxr", true),
+        [".jxl"] = new("JXL", ".jxl", true), [".jxr"] = new("JXR", ".jxr", true),
         [".wdp"] = new("JXR", ".wdp", true), [".dng"] = new("RAW", ".dng", false), [".cr2"] = new("RAW", ".cr2", false),
         [".cr3"] = new("RAW", ".cr3", false), [".nef"] = new("RAW", ".nef", false), [".arw"] = new("RAW", ".arw", false),
         [".orf"] = new("RAW", ".orf", false), [".rw2"] = new("RAW", ".rw2", false), [".raf"] = new("RAW", ".raf", false),
@@ -54,13 +64,16 @@ public static class WicImageCodec
     {
         string ext = Path.GetExtension(path);
         if (InputByExtension.TryGetValue(ext, out var f)) return f;
+        // 0.9.4: read by Magick.NET (shipped with OrbitDrop), on every PC.
+        if (MagickCodec.Inputs.TryGetValue(ext, out var m))
+            return MoreOutputFormats.FirstOrDefault(o => o.Name == (m.Name == "JPEG 2000" ? "JP2" : m.Name)) ?? new(m.Name, ext.ToLowerInvariant(), m.Alpha);
         return OptionalInputs.TryGetValue(ext, out var o) && WicCodecs.DecoderExtensions.Contains(ext) ? o : null;
     }
 
     public static bool IsSupportedInput(string path) => FormatOf(path) is not null;
 
     public static IEnumerable<string> InputExtensions =>
-        InputByExtension.Keys.Concat(OptionalInputs.Keys.Where(WicCodecs.DecoderExtensions.Contains));
+        InputByExtension.Keys.Concat(MagickCodec.Inputs.Keys).Concat(OptionalInputs.Keys.Where(WicCodecs.DecoderExtensions.Contains));
 
     /// <summary>The format a tool writes for <paramref name="path"/>: its own, or PNG/JPG for formats Windows can't write.</summary>
     public static ImageFormat OutputFormatFor(string path)
@@ -82,6 +95,10 @@ public static class WicImageCodec
     private static BitmapSource LoadCore(string path)
     {
         if (Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase)) return SvgCodec.Load(path);
+        if (MagickCodec.Handles(path)) return MagickCodec.Decode(path);
+        // Windows reads AVIF without its alpha (transparent areas turned black), and HEIC only with the paid HEVC extension;
+        // Windows' reader stays the fallback.
+        if (AvifCodec.Handles(path) && AvifCodec.TryDecode(path) is { } avif) return avif;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
         BitmapDecoder decoder;
         try
@@ -184,6 +201,11 @@ public static class WicImageCodec
             WebpCodec.Encode(image, stream, jpegQuality);
             return;
         }
+        if (MagickCodec.Outputs.ContainsKey(format.Extension))
+        {
+            MagickCodec.Encode(image, format.Extension, stream, jpegQuality);
+            return;
+        }
         BitmapEncoder encoder = format.Extension switch
         {
             ".png" => new PngBitmapEncoder(),
@@ -193,8 +215,9 @@ public static class WicImageCodec
             ".gif" => new GifBitmapEncoder(),
             _ => throw new NotSupportedException($"No encoder for {format.Name}"),
         };
-        // Formats without alpha: composite onto white instead of letting transparent pixels turn black.
-        encoder.Frames.Add(BitmapFrame.Create(format.SupportsAlpha ? image : FlattenOnWhite(image)));
+        // Formats without alpha: composite onto white instead of letting transparent pixels turn black. GIF keeps only
+        // see-through or solid, so soft edges are decided first (see GifEdges).
+        encoder.Frames.Add(BitmapFrame.Create(format == Gif ? GifEdges(image) : format.SupportsAlpha ? image : FlattenOnWhite(image)));
         encoder.Save(stream);
     }
 
@@ -207,12 +230,39 @@ public static class WicImageCodec
             write: s => Encode(image, format, s, context.JpegQuality),
             validate: temp =>
             {
-                var check = Load(temp);
+                // The temp file has no extension to go by: formats Windows can't read are checked with their own reader.
+                var check = MagickCodec.Outputs.TryGetValue(format.Extension, out var magick) ? MagickCodec.Decode(temp, magick) : Load(temp);
                 return check.PixelWidth == w && check.PixelHeight == h
                     ? null
                     : $"decoded as {check.PixelWidth}×{check.PixelHeight}, expected {w}×{h}";
             },
             ct);
+    }
+
+    /// <summary>
+    /// GIF's transparency is all or nothing. Left to Windows, a soft edge or a fading shadow came out solid, showing the
+    /// colours hidden under the see-through pixels (dark smudges, olive tints). Here: less than half see-through stays
+    /// visible, its colour mixed with white as it looked; the rest becomes fully see-through.
+    /// </summary>
+    public static BitmapSource GifEdges(BitmapSource source)
+    {
+        BitmapSource bgra = source.Format == PixelFormats.Bgra32 ? source : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        int w = bgra.PixelWidth, h = bgra.PixelHeight, stride = w * 4;
+        var px = new byte[stride * h];
+        bgra.CopyPixels(px, stride, 0);
+        if (!px.Where((_, i) => i % 4 == 3).Any(a => a < 255)) return bgra;
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            int a = px[i + 3], inv = 255 - a;
+            if (a < 128) { px[i] = px[i + 1] = px[i + 2] = px[i + 3] = 0; continue; }
+            px[i] = (byte)((px[i] * a + 255 * inv) / 255);
+            px[i + 1] = (byte)((px[i + 1] * a + 255 * inv) / 255);
+            px[i + 2] = (byte)((px[i + 2] * a + 255 * inv) / 255);
+            px[i + 3] = 255;
+        }
+        var result = BitmapSource.Create(w, h, bgra.DpiX, bgra.DpiY, PixelFormats.Bgra32, null, px, stride);
+        result.Freeze();
+        return result;
     }
 
     public static BitmapSource FlattenOnWhite(BitmapSource source)

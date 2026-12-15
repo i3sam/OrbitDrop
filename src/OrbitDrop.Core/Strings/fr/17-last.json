@@ -1,0 +1,13 @@
+{
+  "No files were changed.": "Aucun fichier n'a été modifié.",
+  "Nothing to do": "Rien à faire",
+  "The files are already in that format.": "Les fichiers sont déjà dans ce format.",
+  "Extended drag detection on": "Détection de glisser étendue activée",
+  "Extended drag detection off": "Détection de glisser étendue désactivée",
+  "It has no folder to go back to.": "Il n'a pas de dossier où revenir.",
+  "Shared from OrbitDrop": "Partagé depuis OrbitDrop",
+  "before import": "avant l'import",
+  "before syncing": "avant la synchronisation",
+  "before restore": "avant la restauration",
+  "↑ ↓ to move, Enter to open, Esc to clear": "↑ ↓ pour se déplacer, Entrée pour ouvrir, Échap pour effacer"
+}

@@ -6,7 +6,7 @@ using OrbitDrop.Windows.Shell;
 namespace OrbitDrop.App;
 
 /// <summary>
-/// Help and problem reports, from Settings → About, the tray menu, the License page and a failed job's card. They all
+/// Help and problem reports, from Settings → About, the tray menu and a failed job's card. They all
 /// open the website's form (orbitdrop.essam.biz/feedback), which emails the developer. The link carries only the topic,
 /// OrbitDrop's version and edition, and the Windows version. Anything that could hold a file name (an error, the log)
 /// goes on the clipboard instead, for the user to paste or leave out.
@@ -15,8 +15,8 @@ public partial class App
 {
     private const string SupportUrl = "https://orbitdrop.essam.biz/feedback";
 
-    /// <param name="topic">"help", "bug", "purchase" or "feature": the form's tab.</param>
-    /// <param name="from">Where in the app it was opened, for the developer ("about", "tray", "license", "error").</param>
+    /// <param name="topic">"help", "bug" or "feature": the form's tab.</param>
+    /// <param name="from">Where in the app it was opened, for the developer ("about", "tray", "error").</param>
     /// <param name="details">Copied to the clipboard, and the form says so.</param>
     public void OpenSupport(string topic, string from, string? details = null)
     {
@@ -27,7 +27,16 @@ public partial class App
         UpdateManager.OpenUrl(url);
     }
 
-    /// <summary>What to paste into a report: versions, the upgrade's state and the last problems in the log.</summary>
+    /// <summary>The Discord invite (tray and Settings › General), or null while there is none.</summary>
+    public string? CommunityLink => Community.Invite;
+
+    public void JoinCommunity()
+    {
+        if (Community.Invite is not { } invite) return;
+        UpdateManager.OpenUrl(invite);
+        if (!_settings.CommunityJoined) Update(s => s.CommunityJoined = true);
+    }
+    /// <summary>What to paste into a report: versions and the last problems in the log.</summary>
     public string SupportDetails()
     {
         var lines = new List<string>
@@ -36,7 +45,7 @@ public partial class App
             $"Windows {Environment.OSVersion.Version}",
         };
         var log = RecentLog();
-        var problems = log.Where(l => l.Contains(" WARN ") || l.Contains(" ERROR ") || l.Contains(" License: ")).TakeLast(15).ToList();
+        var problems = log.Where(l => l.Contains(" WARN ") || l.Contains(" ERROR ")).TakeLast(15).ToList();
         if (problems.Count > 0) { lines.Add(""); lines.Add("Recent log:"); lines.AddRange(problems); }
         return string.Join(Environment.NewLine, lines);
     }

@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Icon="pack://application:,,,/OrbitDrop.UI;component/Assets/orbitdrop.ico"
         Background="{DynamicResource Orbit.SurfaceBase}"
-        FontFamily="{StaticResource Orbit.Font.Text}">
+        FontFamily="{DynamicResource Orbit.Font.Text}">
     <Window.Resources>
         <Style x:Key="ToolLabel" TargetType="TextBlock" BasedOn="{StaticResource Orbit.Text.Caption}">
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -52,6 +52,8 @@
                         <TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE7A7;" />
                     </Button>
                     <Button Content="Cancel" Style="{StaticResource Orbit.Button.Standard}" MinWidth="92" Margin="0,0,8,0" Click="OnCancel" />
+                    <Button x:Name="CopyButton" Content="Copy" Style="{StaticResource Orbit.Button.Standard}" MinWidth="92" Margin="0,0,8,0" Click="OnCopy"
+                            ToolTip="Copy the edited picture, ready to paste into a chat or an email; no file is made (Ctrl+C)" />
                     <Button x:Name="SaveButton" Content="Save copy" Style="{StaticResource Orbit.Button.Accent}" MinWidth="108" Click="OnSave" ToolTip="Save a copy next to the original (Ctrl+S)" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -112,10 +114,10 @@
                 <StackPanel x:Name="MarkupPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
                     <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="ToolPen" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Pen" IsChecked="True" />
-                            <RadioButton x:Name="ToolArrow" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Arrow" />
-                            <RadioButton x:Name="ToolBox" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Box" />
-                            <RadioButton x:Name="ToolText" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Text" />
+                            <RadioButton x:Name="ToolPen" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Pen" IsChecked="True" Checked="OnTool" />
+                            <RadioButton x:Name="ToolArrow" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Arrow" Checked="OnTool" />
+                            <RadioButton x:Name="ToolBox" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Box" Checked="OnTool" />
+                            <RadioButton x:Name="ToolText" Style="{StaticResource Orbit.Segment}" GroupName="Tool" Content="Text" Checked="OnTool" />
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="Swatches" Orientation="Horizontal" Margin="20,0">
@@ -133,6 +135,36 @@
                             <RadioButton x:Name="SizeL" Style="{StaticResource Orbit.Segment}" GroupName="Size" Content="L" />
                         </StackPanel>
                     </Border>
+                    <!-- Arrow tool only: which end gets the head (the dot is where you start drawing), and turning the last arrow around -->
+                    <StackPanel x:Name="ArrowOptions" Orientation="Horizontal" Margin="20,0,0,0" Visibility="Collapsed">
+                        <Border Style="{StaticResource Orbit.SegmentHost}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="HeadAtEnd" Style="{StaticResource Orbit.Segment}" GroupName="Head" IsChecked="True" Checked="OnHeadSide"
+                                             ToolTip="The head goes where you let go" AutomationProperties.Name="Head where you let go">
+                                    <Canvas Width="30" Height="12">
+                                        <Ellipse Width="7" Height="7" Canvas.Top="2.5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Canvas.Left="4" Canvas.Top="5" Width="18" Height="2" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Path Data="M 20,0.5 L 30,6 L 20,11.5 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                    </Canvas>
+                                </RadioButton>
+                                <RadioButton x:Name="HeadAtStart" Style="{StaticResource Orbit.Segment}" GroupName="Head" Checked="OnHeadSide"
+                                             ToolTip="The head goes where you start drawing" AutomationProperties.Name="Head where you start">
+                                    <Canvas Width="30" Height="12">
+                                        <Path Data="M 0,6 L 10,0.5 L 10,11.5 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Canvas.Left="8" Canvas.Top="5" Width="18" Height="2" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Ellipse Width="7" Height="7" Canvas.Left="23" Canvas.Top="2.5" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                    </Canvas>
+                                </RadioButton>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="FlipButton" Style="{StaticResource Orbit.Button.Standard}" Margin="8,0,0,0" Padding="12,5" Click="OnFlipArrow" IsEnabled="False"
+                                ToolTip="Turn the last arrow around (F)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE8AB;" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Flip" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel x:Name="RedactPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
@@ -145,6 +177,7 @@
                     <TextBlock Text="Drag over anything you want hidden. It's burned into the copy and can't be undone there."
                                Style="{StaticResource ToolLabel}" Margin="16,0,0,0" />
                 </StackPanel>
+
             </Grid>
         </Border>
 

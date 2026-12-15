@@ -38,6 +38,11 @@ public sealed class PdfToolsProvider : IOperationProvider
                 "One PDF, in the order you picked", "", "Merging PDFs", 100);
         yield return new("tool.pdf.compress", ProviderId, OperationMode.Tools, "Compress", "",
             "Make the PDF smaller", "", "Compressing", 105);
+        // 1.0 (a user, 2026-11-23: job portals take a PDF "of at most 49 KB"): compress until it fits under a size.
+        int under = 106;
+        foreach (var (key, label, _) in UnderSizes)
+            yield return new($"tool.pdf.compress.under.{key}", ProviderId, OperationMode.Tools, label, null,
+                $"Make the PDF smaller than {label}", "", "Compressing", under++, Group: UnderGroup);
         yield return new("tool.pdf.split", ProviderId, OperationMode.Tools, "Split", "",
             "A PDF for every page", "", "Splitting", 110);
         int order = 120;
@@ -71,6 +76,7 @@ public sealed class PdfToolsProvider : IOperationProvider
                 {
                     "tool.pdf.split" => Split(file, context, ct),
                     "tool.pdf.compress" => Compress(file, context, ct),
+                    var id when id.StartsWith("tool.pdf.compress.under.") => CompressUnder(file, UnderSizes.Single(u => id == $"tool.pdf.compress.under.{u.Key}"), context, ct),
                     var id => Rotate(file, Rotations.Single(r => id == $"tool.pdf.rotate.{r.Key}"), context, ct),
                 });
             }
@@ -131,6 +137,48 @@ public sealed class PdfToolsProvider : IOperationProvider
     private static FileOutcome Compress(string file, OperationContext context, CancellationToken ct)
     {
         long before = new FileInfo(file).Length;
+        using var buffer = Shrunk(file, CompressMaxSide, CompressQuality, context, ct);
+        if (buffer.Length >= before * 0.97)
+            return new(file, OutcomeStatus.Skipped, Message: "This PDF is already as small as it can get");
+        string output = SafeOutput.Write(file, context.Output, null, "compressed", s => buffer.WriteTo(s), PdfProvider.ValidatePdf, ct);
+        return new(file, OutcomeStatus.Succeeded, output);
+    }
+
+    private static readonly OperationGroup UnderGroup = new("pdf.under", "Compress to", "");
+
+    /// <summary>The "Compress to" sizes (KB counted as 1,000 bytes, so portals counting either way accept them).</summary>
+    private static readonly (string Key, string Label, long Bytes)[] UnderSizes =
+    [
+        ("1mb", "1 MB", 1_000_000), ("500kb", "500 KB", 500_000), ("200kb", "200 KB", 200_000), ("100kb", "100 KB", 100_000), ("50kb", "50 KB", 50_000),
+    ];
+
+    /// <summary>Steps from gentle to strong (photos' long side, JPEG quality); the first that fits is kept.</summary>
+    private static readonly (int MaxSide, int Quality)[] UnderSteps = [(1600, 65), (1400, 55), (1200, 48), (1000, 42), (850, 36), (700, 30), (560, 25)];
+
+    private static FileOutcome CompressUnder(string file, (string Key, string Label, long Bytes) target, OperationContext context, CancellationToken ct)
+    {
+        long before = new FileInfo(file).Length;
+        if (before <= target.Bytes) return new(file, OutcomeStatus.Skipped, Message: $"Already under {target.Label}");
+        MemoryStream? best = null;
+        foreach (var (side, quality) in UnderSteps)
+        {
+            ct.ThrowIfCancellationRequested();
+            var attempt = Shrunk(file, side, quality, context, ct);
+            if (best is null || attempt.Length < best.Length) { best?.Dispose(); best = attempt; } else attempt.Dispose();
+            if (best.Length <= target.Bytes) break;
+        }
+        using (best)
+        {
+            if (best!.Length > target.Bytes)
+                return new(file, OutcomeStatus.Failed, Message: $"Couldn't get it under {target.Label} (smallest: {best.Length / 1024} KB). Most of it is text or drawings, which can't shrink more.");
+            string output = SafeOutput.Write(file, context.Output, null, "compressed", s => best.WriteTo(s), PdfProvider.ValidatePdf, ct);
+            return new(file, OutcomeStatus.Succeeded, output, Message: $"{best.Length / 1024} KB");
+        }
+    }
+
+    /// <summary>The PDF with its JPEG photos at most <paramref name="maxSide"/> px at <paramref name="quality"/>, everything else compressed tightly.</summary>
+    private static MemoryStream Shrunk(string file, int maxSide, int quality, OperationContext context, CancellationToken ct)
+    {
         using var doc = Open(file, PdfDocumentOpenMode.Modify);
         doc.Options.CompressContentStreams = true;
         doc.Options.NoCompression = false;
@@ -142,21 +190,18 @@ public sealed class PdfToolsProvider : IOperationProvider
         for (int i = 0; i < images.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            try { ShrinkJpeg(images[i]); }
+            try { ShrinkJpeg(images[i], maxSide, quality); }
             catch (Exception) { } // an image that can't be re-encoded is left exactly as it was
             context.ReportFileFraction?.Invoke((i + 1.0) / Math.Max(1, images.Count) * 0.9);
         }
 
-        using var buffer = new MemoryStream();
+        var buffer = new MemoryStream();
         doc.Save(buffer, closeStream: false);
-        if (buffer.Length >= before * 0.97)
-            return new(file, OutcomeStatus.Skipped, Message: "This PDF is already as small as it can get");
-        string output = SafeOutput.Write(file, context.Output, null, "compressed", s => buffer.WriteTo(s), PdfProvider.ValidatePdf, ct);
-        return new(file, OutcomeStatus.Succeeded, output);
+        return buffer;
     }
 
     /// <summary>A plain RGB or greyscale JPEG image object, re-encoded smaller in place (if that helps).</summary>
-    private static void ShrinkJpeg(PdfDictionary image)
+    private static void ShrinkJpeg(PdfDictionary image, int maxSide, int quality)
     {
         var filter = image.Elements["/Filter"];
         bool jpeg = filter is PdfName { Value: "/DCTDecode" } || filter is PdfArray { Elements.Count: 1 } a && a.Elements[0] is PdfName { Value: "/DCTDecode" };
@@ -170,10 +215,10 @@ public sealed class PdfToolsProvider : IOperationProvider
         using (var ms = new MemoryStream(original, writable: false))
             bitmap = BitmapDecoder.Create(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
         bitmap = new FormatConvertedBitmap(bitmap, components == 1 ? PixelFormats.Gray8 : PixelFormats.Bgr24, null, 0);
-        double k = Math.Min(1.0, (double)CompressMaxSide / Math.Max(bitmap.PixelWidth, bitmap.PixelHeight));
+        double k = Math.Min(1.0, (double)maxSide / Math.Max(bitmap.PixelWidth, bitmap.PixelHeight));
         if (k < 1.0) bitmap = new TransformedBitmap(bitmap, new ScaleTransform(k, k));
 
-        byte[] smaller = WicImageCodec.EncodeToBytes(bitmap, WicImageCodec.Jpg, CompressQuality);
+        byte[] smaller = WicImageCodec.EncodeToBytes(bitmap, WicImageCodec.Jpg, quality);
         if (smaller.Length >= original.Length * 0.9) return;
         image.Stream.Value = smaller;
         image.Elements.SetInteger("/Width", bitmap.PixelWidth);
@@ -198,14 +243,7 @@ public sealed class PdfToolsProvider : IOperationProvider
 
     // ------------------------------------------------------------------ helpers
 
-    private static PdfDocument Open(string file, PdfDocumentOpenMode mode)
-    {
-        try { return PdfReader.Open(file, mode); }
-        catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException("This PDF is password-protected.");
-        }
-    }
+    private static PdfDocument Open(string file, PdfDocumentOpenMode mode) => PdfAccess.OpenForEditing(file, null, mode);
 
     private static string Friendly(Exception ex) => ex switch
     {

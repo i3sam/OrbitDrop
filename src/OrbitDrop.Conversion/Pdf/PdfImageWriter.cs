@@ -4,7 +4,9 @@ using System.Text;
 namespace OrbitDrop.Conversion.Pdf;
 
 /// <summary>A JPEG-compressed image ready to place on a page. <see cref="Gray"/> selects DeviceGray over DeviceRGB.</summary>
-public sealed record PdfImage(byte[] Jpeg, int Width, int Height, bool Gray = false);
+/// <remarks><see cref="Bits"/> 4 (1.0 Night mode): <see cref="Jpeg"/> holds zlib-compressed 4-bit greys instead (16 shades,
+/// two pixels a byte, rows padded to a byte), which keeps text pages small and sharp.</remarks>
+public sealed record PdfImage(byte[] Jpeg, int Width, int Height, bool Gray = false, int Bits = 8);
 
 /// <summary>
 /// Writes a PDF with one image per page (PDF 1.4, images as DCTDecode streams). The page keeps the image's shape,
@@ -48,7 +50,7 @@ public static class PdfImageWriter
 
             Begin(xobject);
             Raw($"<< /Type /XObject /Subtype /Image /Width {img.Width} /Height {img.Height} /ColorSpace /{(img.Gray ? "DeviceGray" : "DeviceRGB")} " +
-                $"/BitsPerComponent 8 /Filter /DCTDecode /Length {img.Jpeg.Length} >>\nstream\n");
+                $"/BitsPerComponent {img.Bits} /Filter /{(img.Bits == 8 ? "DCTDecode" : "FlateDecode")} /Length {img.Jpeg.Length} >>\nstream\n");
             w.Write(img.Jpeg);
             Raw("\nendstream\nendobj\n");
         }

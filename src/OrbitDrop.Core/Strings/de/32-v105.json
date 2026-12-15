@@ -1,0 +1,23 @@
+{
+  "Paper": "Papier",
+  "Who's using it?": "Wer benutzt es?",
+  "See which app has it open": "Sehen, welche App es geöffnet hat",
+  "Looking": "Wird gesucht",
+  "Checked": "Geprüft",
+  "Asking Windows which apps have it open…": "Windows wird gefragt, welche Apps es geöffnet haben…",
+  "Nothing is using it": "Nichts benutzt es",
+  "No app has {0} open right now. You can move, rename or delete it.": "Gerade hat keine App {0} geöffnet. Du kannst es verschieben, umbenennen oder löschen.",
+  "File Explorer": "Datei-Explorer",
+  "Close it, then try again. If it asks to save, save first.": "Schließe es und versuch es noch einmal. Wenn es nach Speichern fragt, speichere zuerst.",
+  "File Explorer is showing a preview of it. Close the preview pane (Alt + P) or that folder's window, then try again.": "Der Datei-Explorer zeigt eine Vorschau davon. Schließe den Vorschaubereich (Alt + P) oder das Fenster dieses Ordners und versuch es noch einmal.",
+  "File Explorer is also showing a preview of it (Alt + P closes the preview pane).": "Der Datei-Explorer zeigt auch eine Vorschau davon (Alt + P schließt den Vorschaubereich).",
+  "Used by {0}": "Benutzt von {0}",
+  "Close {0}": "{0} schließen",
+  "{0} is still open": "{0} ist noch geöffnet",
+  "It may be asking you to save. Answer it, or force it closed (anything not saved in it is lost).": "Vielleicht fragt es, ob du speichern willst. Antworte oder erzwinge das Schließen (alles nicht Gespeicherte darin geht verloren).",
+  "It has no window to close. Force it closed to let go of the file (anything not saved in it is lost).": "Es hat kein Fenster zum Schließen. Erzwinge das Schließen, damit die Datei frei wird (alles nicht Gespeicherte darin geht verloren).",
+  "Show it": "Anzeigen",
+  "Force close": "Schließen erzwingen",
+  "See which app has a file open when Windows says it's in use, and close it": "Sehen, welche App eine Datei geöffnet hat, wenn Windows sagt, sie ist in Verwendung, und sie schließen",
+  "Before": "Vorher"
+}

@@ -7,6 +7,10 @@
     <Resource Include="Assets\**\*" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Peek: QR codes in pictures (Apache 2.0). -->
+    <PackageReference Include="ZXing.Net" Version="0.16.10" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../OrbitDrop.Core/OrbitDrop.Core.csproj" />
     <ProjectReference Include="../OrbitDrop.Infrastructure/OrbitDrop.Infrastructure.csproj" />
     <ProjectReference Include="../OrbitDrop.Jobs/OrbitDrop.Jobs.csproj" />

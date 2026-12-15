@@ -22,7 +22,7 @@ public static class FileProperties
         { ".jpg", ".jpeg", ".jpe", ".jfif", ".tif", ".tiff", ".heic", ".mp3", ".m4a", ".wma", ".flac", ".mp4", ".m4v", ".wmv", ".docx", ".xlsx", ".pptx" };
 
     /// <summary>Formats that can carry GPS coordinates Windows can remove.</summary>
-    public static readonly HashSet<string> LocationCapable = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".jpe", ".jfif" };
+    public static readonly HashSet<string> LocationCapable = MetadataStripper.LocationKinds;
 
     public static Kind KindOf(string path)
     {

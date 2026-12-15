@@ -8,8 +8,16 @@
     <ProjectReference Include="../OrbitDrop.Core/OrbitDrop.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- AVIF with transparency (Windows' reader drops the alpha). Apache-2.0; its native DLL bundles libheif (LGPL-3.0, in a replaceable DLL) and dav1d (BSD). -->
+    <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.0" />
+    <!-- OGG audio (voice notes): Concentus (BSD-3) reads and writes Opus, Concentus.OggFile (MS-PL) the Ogg pages, NVorbis (MIT) reads Vorbis. -->
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="Concentus.OggFile" Version="1.0.7" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
     <!-- Pinned: 6.2.4 is the last MIT release. PDFsharp 6.5+ is AGPL-3.0, which OrbitDrop must not take. -->
     <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <!-- PDFium (BSD-3, binaries Apache-2.0): opens locked PDFs (AES-256) that Windows, Word and PDFsharp cannot. -->
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="157.0.8100" />
     <PackageReference Include="SkiaSharp" Version="3.119.2" />
     <PackageReference Include="Svg.Skia" Version="4.9.1" />
   </ItemGroup>

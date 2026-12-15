@@ -15,6 +15,34 @@ public sealed class OfficeFactAttribute : FactAttribute
     }
 }
 
+/// <summary>An <see cref="OfficeFactAttribute"/> for theories.</summary>
+public sealed class OfficeTheoryAttribute : TheoryAttribute
+{
+    public OfficeTheoryAttribute(string progId)
+    {
+        if (Type.GetTypeFromProgID(progId) is null) Skip = $"{progId} isn't installed";
+    }
+}
+
+/// <summary>
+/// The tests that kill Word on purpose (owner, 2026-12-06: "why does every few mins it asks me start Word in safe
+/// mode?"): a killed Word asks "Start Word in safe mode?" the next time anyone opens it, so they run only when asked
+/// for, with ORBITDROP_WORD_CRASH_TESTS=1, never in the normal test run on the owner's PC.
+/// </summary>
+public sealed class WordCrashTheoryAttribute : TheoryAttribute
+{
+    public WordCrashTheoryAttribute()
+    {
+        if (Type.GetTypeFromProgID("Word.Application") is null) Skip = "Word isn't installed";
+        else if (Environment.GetEnvironmentVariable("ORBITDROP_WORD_CRASH_TESTS") != "1") Skip = "Kills Word on purpose: set ORBITDROP_WORD_CRASH_TESTS=1 to run it";
+    }
+}
+
+/// <summary>Office tests run one at a time: Word is one app, and the crash test closes the Word it sees start.</summary>
+[CollectionDefinition("Office", DisableParallelization = true)]
+public sealed class OfficeCollection;
+
+[Collection("Office")]
 public class DocumentTests
 {
     private static async Task<FileOutcome> Run(string id, string file)

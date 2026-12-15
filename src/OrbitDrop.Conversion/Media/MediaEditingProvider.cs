@@ -6,6 +6,7 @@ using Windows.Media.Editing;
 using Windows.Media.MediaProperties;
 using Windows.Media.Transcoding;
 using Windows.Storage;
+using Windows.Storage.FileProperties;
 
 namespace OrbitDrop.Conversion.Media;
 
@@ -23,6 +24,9 @@ public sealed class MediaEditingProvider : IOperationProvider
 
     public IEnumerable<OperationDescriptor> GetOperations(FileSet files, OperationMode mode)
     {
+        // 1.0.1: an animated GIF plays, so it converts to a video; first on its Convert page.
+        if (mode == OperationMode.Convert && files.All(GifToVideo.IsAnimated))
+            yield return new("convert.gif.mp4", ProviderId, OperationMode.Convert, "MP4", null, "Convert to %1", "MP4", "Converting to MP4", 0);
         if (!files.All(MediaFoundationProvider.IsVideo)) yield break;
         if (mode == OperationMode.Convert)
             yield return new("convert.video.gif", ProviderId, OperationMode.Convert, "GIF", null, "Animated %1 (first 10 s)", "GIF", "Making GIF", 23);
@@ -57,7 +61,12 @@ public sealed class MediaEditingProvider : IOperationProvider
             ct.ThrowIfCancellationRequested();
             try
             {
-                string output = operation.Id == "convert.video.gif" ? await GifAsync(file, context, ct) : await SnapshotAsync(file, context, ct);
+                string output = operation.Id switch
+                {
+                    "convert.gif.mp4" => await GifToMp4Async(file, context, ct),
+                    "convert.video.gif" => await GifAsync(file, context, ct),
+                    _ => await SnapshotAsync(file, context, ct),
+                };
                 progress.Report(new FileOutcome(file, OutcomeStatus.Succeeded, output));
             }
             catch (OperationCanceledException) { throw; }
@@ -73,7 +82,8 @@ public sealed class MediaEditingProvider : IOperationProvider
         var composition = new MediaComposition();
         composition.Clips.Add(clip);
         var at = TimeSpan.FromTicks(clip.OriginalDuration.Ticks / 2);
-        int w = (int)(props.Width > 0 ? props.Width : 1280), h = (int)(props.Height > 0 ? props.Height : 720);
+        var (pw, ph) = SizeOf(file, props);
+        int w = (int)(pw > 0 ? pw : 1280), h = (int)(ph > 0 ? ph : 720);
         using var thumb = await composition.GetThumbnailAsync(at, w, h, VideoFramePrecision.NearestFrame).AsTask(ct);
         using var source = thumb.AsStreamForRead();
         using var buffer = new MemoryStream();
@@ -92,31 +102,66 @@ public sealed class MediaEditingProvider : IOperationProvider
     }
 
     /// <summary>Samples frames with the composition's thumbnail engine and writes a looping animated GIF.</summary>
+    /// <summary>The GIF's size: the video's, made to fit <paramref name="side"/> (never bigger), even numbers.</summary>
+    private static (int W, int H) FitWithin(int w, int h, int side)
+    {
+        double s = Math.Min(1, Math.Min((double)side / Math.Max(1, w), (double)side / Math.Max(1, h)));
+        return (Math.Max(2, (int)Math.Round(w * s)), Math.Max(2, (int)Math.Round(h * s)));
+    }
+
+    /// <summary>A BGRA picture made smaller (each new pixel the average of the ones it covers), or copied as is.</summary>
+    internal static byte[] Shrink(byte[] src, int sw, int sh, int dw, int dh)
+    {
+        if (sw == dw && sh == dh) return src;
+        var dst = new byte[dw * dh * 4];
+        for (int y = 0; y < dh; y++)
+        {
+            int y0 = y * sh / dh, y1 = Math.Max(y0 + 1, (y + 1) * sh / dh);
+            for (int x = 0; x < dw; x++)
+            {
+                int x0 = x * sw / dw, x1 = Math.Max(x0 + 1, (x + 1) * sw / dw);
+                int b = 0, g = 0, r = 0, a = 0, n = 0;
+                for (int yy = y0; yy < y1 && yy < sh; yy++)
+                    for (int xx = x0, i = (yy * sw + x0) * 4; xx < x1 && xx < sw; xx++, i += 4) { b += src[i]; g += src[i + 1]; r += src[i + 2]; a += src[i + 3]; n++; }
+                int o = (y * dw + x) * 4;
+                n = Math.Max(1, n);
+                dst[o] = (byte)(b / n); dst[o + 1] = (byte)(g / n); dst[o + 2] = (byte)(r / n); dst[o + 3] = (byte)(a / n);
+            }
+        }
+        return dst;
+    }
+
     private static async Task<string> GifAsync(string file, OperationContext context, CancellationToken ct)
     {
-        var storage = await StorageFile.GetFileFromPathAsync(file);
-        var props = await storage.Properties.GetVideoPropertiesAsync();
-        var composition = new MediaComposition();
-        var clip = await MediaClip.CreateFromFileAsync(storage);
-        composition.Clips.Add(clip);
-        double seconds = Math.Min(GifSeconds, clip.OriginalDuration.TotalSeconds);
-        int count = Math.Max(1, (int)Math.Floor(seconds * GifFps));
-        var times = Enumerable.Range(0, count).Select(i => TimeSpan.FromMilliseconds(i * 1000.0 / GifFps)).ToList();
-        var (w, h) = MediaFoundationProvider.FitWithin(props.Width > 0 ? props.Width : 640, props.Height > 0 ? props.Height : 360, GifSide, GifSide);
-
+        // 12-11 (owner: "the gif is frozen, it's not moving like the original"): the frames used to come from
+        // MediaComposition.GetThumbnailsAsync, which for some MP4s (the Editor's own GIF exports among them) hands back the
+        // same picture for every time asked. Now the video is decoded frame by frame, in order (the same reader every video
+        // edit uses), keeping one frame per GIF slot.
+        var (w, h) = (0, 0);
+        long step = 10_000_000 / GifFps, limit = GifSeconds * 10_000_000L, next = 0, length = 0;
         var frames = new List<byte[]>();
-        var thumbs = await composition.GetThumbnailsAsync(times, (int)w, (int)h, VideoFramePrecision.NearestFrame).AsTask(ct);
-        foreach (var thumb in thumbs)
+        string scratch = Path.Combine(Path.GetTempPath(), $"orbitdrop-gif-{Guid.NewGuid():N}.mp4");
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        try
         {
-            using (thumb)
-            using (var s = thumb.AsStreamForRead())
-            using (var ms = new MemoryStream())
+            length = VideoProbe.Read(file).Duration.Ticks;
+            await Task.Run(() => SpeedUp.Run(file, scratch, 1, null, stop.Token, timedFrame: (nv12, fw, fh, t) =>
             {
-                await s.CopyToAsync(ms, ct);
-                frames.Add(ms.ToArray());
-            }
-            context.ReportFileFraction?.Invoke(frames.Count * 0.8 / count);
+                if (w == 0) (w, h) = FitWithin(fw, fh, GifSide);
+                if (t + step / 2 >= next && next < limit)
+                {
+                    var small = Shrink(Nv12.ToBgra(nv12, fw, fh, fh >= 700 || fw >= 1200), fw, fh, w, h);
+                    // A video slower than the GIF's rate: the same frame fills every slot until the next one.
+                    while (t + step / 2 >= next && next < limit) { frames.Add(small); next += step; }
+                    if (length > 0) context.ReportFileFraction?.Invoke(Math.Min(0.8, 0.8 * t / Math.Min(length, limit)));
+                }
+                if (next >= limit) stop.Cancel(); // the first 10 seconds are in: no need to read the rest
+                return nv12;
+            }), CancellationToken.None);
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { } // stopped after 10 seconds on purpose
+        finally { try { File.Delete(scratch); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        ct.ThrowIfCancellationRequested();
 
         byte[] gif = [];
         await StaWorker.RunAsync(() =>
@@ -124,13 +169,7 @@ public sealed class MediaEditingProvider : IOperationProvider
             var encoder = new GifBitmapEncoder();
             foreach (var data in frames)
             {
-                BitmapFrame frame;
-                try
-                {
-                    using var ms = new MemoryStream(data);
-                    frame = BitmapDecoder.Create(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
-                }
-                catch (Exception) { continue; } // an empty sample (e.g. past the last frame): skip it
+                var frame = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, data, w * 4);
                 // GIF is 8-bit: give each frame its own 256-colour palette computed from that frame.
                 BitmapSource rgb = new FormatConvertedBitmap(frame, PixelFormats.Bgr32, null, 0);
                 var indexed = new FormatConvertedBitmap(rgb, PixelFormats.Indexed8, new BitmapPalette(rgb, 256), 0);
@@ -146,6 +185,16 @@ public sealed class MediaEditingProvider : IOperationProvider
             temp => File.ReadAllBytes(temp) is var b && b.Length > 6 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' ? null : "the GIF is invalid", ct);
     }
 
+    private static Task<string> GifToMp4Async(string file, OperationContext context, CancellationToken ct) =>
+        Task.Run(() => SafeOutput.WriteToPath(file, context.Output, ".mp4", null,
+            writeToTemp: temp => GifToVideo.Run(file, temp, context.ReportFileFraction, ct),
+            validate: temp => MediaFoundationProvider.ValidateContainer(temp, ".mp4"),
+            ct, hideWhileWriting: false, tempKeepsExtension: true), ct);
+
+    /// <summary>The picture size; Windows leaves it empty for MKV and WebM, so then Media Foundation is asked (0.9.5).</summary>
+    private static (uint W, uint H) SizeOf(string file, VideoProperties props) =>
+        props.Width > 0 && props.Height > 0 ? (props.Width, props.Height) : VideoProbe.Read(file) is var p ? (p.Width, p.Height) : (0, 0);
+
     private static string Stamp(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\.mm\.ss") : t.ToString(@"m\.ss");
 
     private static async Task<string> JoinAsync(FileSet files, OperationContext context, CancellationToken ct)
@@ -160,7 +209,8 @@ public sealed class MediaEditingProvider : IOperationProvider
             if (width == 0)
             {
                 var props = await storage.Properties.GetVideoPropertiesAsync();
-                (width, height) = MediaFoundationProvider.FitWithin(props.Width, props.Height, 3840, 2160);
+                var (pw, ph) = SizeOf(file, props);
+                (width, height) = MediaFoundationProvider.FitWithin(pw, ph, 3840, 2160);
             }
         }
 
@@ -197,6 +247,6 @@ public sealed class MediaEditingProvider : IOperationProvider
 
     public IEnumerable<(string Category, string Detail)> DescribeCapabilities()
     {
-        yield return ("Video editing", "Snapshot (middle frame as PNG) · join videos into one MP4");
+        yield return ("Video editing", "Snapshot (middle frame as PNG) · join videos into one MP4 · animated GIF to MP4");
     }
 }

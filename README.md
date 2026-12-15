@@ -18,7 +18,9 @@
 
 **The Microsoft Store is the easiest way:** it's free, installs without a security warning, and keeps OrbitDrop up to date.
 
-<sub>The installer needs no admin rights or .NET. It isn't code-signed yet, so if Windows says "Windows protected your PC", click **More info → Run anyway**. Also available: [portable .zip](https://github.com/i3sam/OrbitDrop/releases/download/v0.7.0-alpha/OrbitDrop-Portable.zip) · [all releases](https://github.com/i3sam/OrbitDrop/releases)<br>Already using the GitHub version? **Settings › About › Switch to the Store version** moves you over, settings included.</sub>
+<sub>The installer needs no admin rights or .NET. It isn't code-signed yet, so if Windows says "Windows protected your PC", click **More info → Run anyway**. Also available: [portable .zip](https://github.com/i3sam/OrbitDrop/releases/download/v0.7.0-alpha/OrbitDrop-Portable.zip) · [all releases](https://github.com/i3sam/OrbitDrop/releases)</sub>
+
+This repository is the **free OrbitDrop**: everything in it is free and open source (MIT). The Microsoft Store version has the same free features and an optional paid Upgrade with extra tools, which isn't part of this repository.
 
 ## How it works
 
@@ -48,21 +50,24 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/guide/guide-customize-dark.gif"><img src="docs/guide/guide-customize.gif" width="600" alt="In Settings, hiding BMP and TIFF and dragging PDF to the top, then Save, changes the real wheel to match"></picture>
 
-The app includes the same guide with a hands-on practice step (tray menu → **How to use OrbitDrop**). These animations are rendered from the real app: `OrbitDrop.exe --render-guide <folder>`.
+The app includes the same guide with a hands-on practice step (tray menu → **How to use OrbitDrop**).
 
-| Mode | 0.2 capabilities |
+### What's in 1.0.5 (all free)
+
+| Mode | Capabilities |
 |---|---|
-| Convert | **Images:** PNG, JPG, WebP, JFIF, BMP, TIFF, GIF, PDF; from SVG too (also reads HEIC, AVIF, JPEG XL and camera RAW when Windows has the codec) · **PDF:** pages to PNG or JPG · **Video:** MP4, WMV, animated GIF, or extract audio as MP3 / M4A / WAV / WMA / FLAC · **Audio:** MP3, M4A, WAV, WMA, FLAC · **Documents:** Word, Excel and PowerPoint to PDF (with Microsoft Office or LibreOffice installed) · **CorelDRAW:** CDR and CMX to PDF, SVG, PNG, JPG, WebP, TIFF, BMP (built in, nothing else to install) |
-| Tools | **Images:** edit (crop, adjust, markup, redact), compress (by % or under 1 MB / 500 KB / 200 KB), resize, rotate & flip, grayscale, copy text (OCR), combine into PDF · **PDF:** merge, split into pages, compress, rotate pages · **Video:** trim, compress (720p / 1080p / 480p / half size), remove audio, snapshot, join · **Audio:** trim, compress, normalize, mono / stereo · **Archives:** extract ZIP, TAR, TAR.GZ, GZ · **Any file:** info, edit details, remove metadata or location |
-| Actions | Copy path or name, show in folder, copy to / move to (recent and common folders), float (a shelf to drag files out later), share (Nearby Share), zip, terminal, set as wallpaper. Works on folders too |
+| Convert | **Images:** PNG, JPG, WebP, JFIF, BMP, TIFF, GIF, PDF, plus DDS, TGA, QOI and JPEG 2000 under **More**. Reads HEIC, AVIF, JPEG XL, Photoshop (PSD), SVG and camera RAW (HEIC and AVIF built in; JPEG XL and RAW when Windows has the codec) · **PDF:** pages to PNG or JPG, or to Word (DOCX) · **Video:** MP4, WMV, MKV in, animated GIF out, or the sound as MP3 / M4A / WAV / WMA / FLAC / OGG · **Audio:** MP3, M4A, WAV, WMA, FLAC, OGG and Opus voice notes · **Documents:** Word, Excel and PowerPoint to PDF (with Microsoft Office or LibreOffice installed) · **CorelDRAW:** CDR and CMX to PDF, SVG, PNG, JPG, WebP, TIFF, BMP (built in) · **Links:** a copied link or a .url file saved as a PDF of the whole page |
+| Tools | **Images:** edit (crop, adjust, markup, redact), compress (by % or under 1 MB / 500 KB / 200 KB), resize (or an exact size), rotate & flip, grayscale, copy text (OCR), read a QR code, combine into one PDF · **PDF:** merge, split, compress (or under 1 MB … 50 KB), rotate pages · **Video:** trim, compress (720p / 1080p / 480p / half size), remove audio, snapshot, join · **Audio:** trim, compress, normalize, mono / stereo, find the BPM · **Archives:** extract ZIP, TAR, TAR.GZ, GZ · **Any file:** info and edit details, remove metadata or location |
+| Actions | Show in folder, copy path or name, terminal, copy to / move to (recent and common folders), float (a shelf to drag files out later), share, set as wallpaper, zip, print, and **Who's using it?** (which app has a file locked). Works on folders too |
 
-**Private by design:** everything runs locally. No uploads, no account, no telemetry. The only network request is the update check against GitHub Releases, every few hours. Updates install automatically when you are not using OrbitDrop, after their checksum is verified (Settings → About: turn either off any time).
+**More, outside the wheel:** paste a copied picture or text into File Explorer as a file (Ctrl + V) · **Text from the screen** (Ctrl + Alt + O, draw a box, copy or translate the words) · **Input lock** (one key locks the keyboard and mouse) · **Focus follows the mouse** · **Sleep in these apps** (OrbitDrop keeps out of games and apps that use the same keys) · settings sync through a folder, a code or a file · light, dark and glass looks · English, العربية, Português (Brasil), Deutsch, Español, Français and Ελληνικά.
+
+**Private by design:** everything runs locally. No uploads, no account, no telemetry. The app only goes online for the update check against GitHub Releases (once a day) and when you ask it to (saving a link as a PDF, Translate). Updates install automatically when you are not using OrbitDrop, after their checksum is verified (Settings → About: turn either off any time).
 
 ## Need help?
 
-- **Questions, a problem with a purchase, or something not working:** [orbitdrop.essam.biz/feedback](https://orbitdrop.essam.biz/feedback). It goes straight to the developer, and you get a reply by email. In the app: tray menu → **Help & feedback**, or Settings → About → **Get help**.
+- **Questions, or something not working:** [orbitdrop.essam.biz/feedback](https://orbitdrop.essam.biz/feedback). It goes straight to the developer, and you get a reply by email. In the app: tray menu → **Help & feedback**, or Settings → About → **Get help**.
 - **Bugs and ideas in public:** [open an issue](https://github.com/i3sam/OrbitDrop/issues).
-- **Bought the upgrade in the Store version, but it shows as locked?** Settings → Upgrade → **Restore purchase**. Make sure the Microsoft Store app is signed in with the account you bought it with.
 
 ## Build from source
 
@@ -92,7 +97,7 @@ More detail: [docs/development/building.md](docs/development/building.md).
 
 ## Documentation
 
-**Status: 0.7.0-alpha.** The core gesture is validated on Windows 11 (single monitor, 100% scale). Multi-monitor, mixed-DPI and Windows 10 sign-off are still pending; see [the feasibility report](docs/research/02-feasibility-report.md).
+**Status: 1.0.5.** The free app, as shipped in the Microsoft Store (without the paid Upgrade). The research behind the drag gesture is in [the feasibility report](docs/research/02-feasibility-report.md).
 
 - [Initial assessment](docs/research/00-initial-assessment.md) · [Probe test sheet](docs/research/01-orbit-probe-test-sheet.md) · [Feasibility report](docs/research/02-feasibility-report.md)
 - [Architecture & milestones](docs/architecture/03-architecture-and-milestones.md) · [Design system](docs/design/design-system.md) · [Milestone 1 summary](docs/milestones/M1-foundation.md)

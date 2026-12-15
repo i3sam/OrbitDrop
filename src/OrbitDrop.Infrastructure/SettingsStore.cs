@@ -6,7 +6,7 @@ namespace OrbitDrop.Infrastructure;
 /// <summary>Loads and saves <see cref="AppSettings"/> as versioned JSON with atomic replacement.</summary>
 public sealed class SettingsStore
 {
-    private static readonly JsonSerializerOptions Json = new()
+    internal static readonly JsonSerializerOptions Json = new()
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

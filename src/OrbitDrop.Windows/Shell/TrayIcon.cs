@@ -12,7 +12,7 @@ public sealed class TrayIcon : IDisposable
     private const int CallbackMessage = 0x8000 + 0x4D; // WM_APP + 'M'
     private readonly MessageWindow _window;
     private readonly uint _taskbarCreated;
-    private readonly byte[] _icoBytes;
+    private byte[] _icoBytes;
     private IntPtr _hIcon;
     private string _tooltip;
     private bool _added;
@@ -39,6 +39,19 @@ public sealed class TrayIcon : IDisposable
         data.uVersion = Win32.NOTIFYICON_VERSION_4;
         Win32.Shell_NotifyIcon(Win32.NIM_SETVERSION, ref data);
         Diagnostics.Write(_added ? "Tray icon added" : "Tray icon could not be added (will retry when the taskbar restarts)");
+    }
+
+    /// <summary>Swaps the picture (the Christmas icon and back); nothing happens if it's the same .ico.</summary>
+    public void SetIcon(byte[] icoBytes)
+    {
+        if (icoBytes.AsSpan().SequenceEqual(_icoBytes)) return;
+        _icoBytes = icoBytes;
+        if (!_added) return;
+        var old = _hIcon;
+        _hIcon = CreateIcon(_icoBytes, Win32.GetSystemMetrics(Win32.SM_CXSMICON));
+        var data = Data(Win32.NIF_ICON);
+        Win32.Shell_NotifyIcon(Win32.NIM_MODIFY, ref data);
+        if (old != IntPtr.Zero) Win32.DestroyIcon(old);
     }
 
     public void SetTooltip(string tooltip)

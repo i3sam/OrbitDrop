@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
         ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
-        Width="372" SizeToContent="Height" Title="OrbitDrop" UseLayoutRounding="True">
+        Width="424" SizeToContent="Height" Title="OrbitDrop" UseLayoutRounding="True">
     <!-- 16 px margin leaves room for the E2 shadow on a per-pixel transparent window. -->
     <Grid x:Name="Root" Margin="16,12,16,20">
         <Grid.RenderTransform>
@@ -11,15 +11,15 @@
         </Grid.RenderTransform>
 
         <!-- Shadow lives on a sibling so the text above stays crisp (effects rasterise their content). -->
-        <Border CornerRadius="8" Background="{DynamicResource Orbit.Surface}">
+        <Border CornerRadius="10" Background="{DynamicResource Orbit.Surface}">
             <Border.Effect>
                 <DropShadowEffect x:Name="Shadow" BlurRadius="24" ShadowDepth="8" Direction="270" Opacity="0.14" />
             </Border.Effect>
         </Border>
 
-        <Border CornerRadius="8" Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
+        <Border CornerRadius="10" Background="{DynamicResource Orbit.Surface}" BorderBrush="{DynamicResource Orbit.Stroke}"
                 BorderThickness="1" ClipToBounds="True">
-            <Grid>
+            <Grid x:Name="CardGrid">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="3" />
@@ -27,13 +27,13 @@
 
                 <Grid Margin="14,12,8,12">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Status: progress ring while running, glyph badge when finished. -->
-                    <Grid Width="28" Height="28" VerticalAlignment="Top" Margin="0,1,0,0">
+                    <Grid x:Name="StatusHost" Width="28" Height="28" VerticalAlignment="Top" Margin="0,1,0,0">
                         <Grid x:Name="RingHost">
                             <Ellipse Stroke="{DynamicResource Orbit.Stroke}" StrokeThickness="3" />
                             <Path x:Name="RingArc" Stroke="{DynamicResource Orbit.Accent}" StrokeThickness="3"
@@ -49,23 +49,52 @@
                         </Border>
                     </Grid>
 
-                    <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                    <!-- A picture of what was just made (one file, or the first of several on a little stack),
+                         with the status badge on its corner. Replaces the plain status circle when there is one. -->
+                    <Grid x:Name="ThumbHost" Width="60" Height="60" VerticalAlignment="Top" Margin="0,0,6,0" Visibility="Collapsed">
+                        <Border x:Name="StackBack2" Width="48" Height="48" CornerRadius="7" Margin="10,0,0,10"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Background="{DynamicResource Orbit.SubtleFill}" BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="1"
+                                Visibility="Collapsed" />
+                        <Border x:Name="StackBack1" Width="50" Height="50" CornerRadius="7" Margin="6,2,0,0"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Background="{DynamicResource Orbit.SubtleFill}" BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="1"
+                                Visibility="Collapsed" />
+                        <Border x:Name="ThumbFrame" Width="52" Height="52" CornerRadius="7" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                Background="{DynamicResource Orbit.SubtleFill}" BorderBrush="{DynamicResource Orbit.Stroke}" BorderThickness="1"
+                                ClipToBounds="True">
+                            <Border CornerRadius="6" ClipToBounds="True">
+                                <Border.Background>
+                                    <ImageBrush x:Name="ThumbImage" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                        </Border>
+                        <Border x:Name="ThumbBadge" Width="20" Height="20" CornerRadius="10" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="0,0,0,-3" BorderBrush="{DynamicResource Orbit.Surface}" BorderThickness="2">
+                            <TextBlock x:Name="ThumbBadgeGlyph" Style="{StaticResource Orbit.Glyph}" FontSize="9"
+                                       Foreground="{DynamicResource Orbit.OnAccent}" />
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Grid.Column="1" Margin="12,1,6,0" VerticalAlignment="Center">
+                        <!-- Two lines for the title and three for the detail: long file names are read, not cut off. -->
                         <TextBlock x:Name="TitleText" Style="{StaticResource Orbit.Text.BodyStrong}"
-                                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                   TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="DetailText" Style="{StaticResource Orbit.Text.Caption}" Margin="0,2,0,0"
-                                   MaxHeight="48" TextTrimming="CharacterEllipsis" />
+                                   TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis" />
+                        <!-- The actions sit under the words, so the words get the whole width. -->
+                        <StackPanel x:Name="ActionRow" Orientation="Horizontal" Margin="-6,4,0,-4" Visibility="Collapsed">
+                            <Button x:Name="ShowButton" Content="Show" Style="{StaticResource Orbit.Button.Link}"
+                                    Margin="0,0,4,0" Visibility="Collapsed" Click="OnShow" ToolTip="Show in File Explorer" />
+                            <Button x:Name="UndoButton" Content="Undo" Style="{StaticResource Orbit.Button.Link}"
+                                    Margin="0,0,4,0" Visibility="Collapsed" Click="OnUndo" ToolTip="Move what was just made to the Recycle Bin" />
+                        </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button x:Name="UndoButton" Content="Undo" Style="{StaticResource Orbit.Button.Link}"
-                                Margin="0,2,2,0" Visibility="Collapsed" Click="OnUndo" ToolTip="Move what was just made to the Recycle Bin" />
-                        <Button x:Name="ShowButton" Content="Show" Style="{StaticResource Orbit.Button.Link}"
-                                Margin="0,2,2,0" Visibility="Collapsed" Click="OnShow" ToolTip="Show in File Explorer" />
-                        <Button x:Name="CloseButton" Style="{StaticResource Orbit.Button.Subtle}" Width="28" Height="28"
-                                MinHeight="0" Padding="0" Click="OnClose" ToolTip="Cancel">
-                            <TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE711;" FontSize="11" />
-                        </Button>
-                    </StackPanel>
+                    <Button x:Name="CloseButton" Grid.Column="2" Style="{StaticResource Orbit.Button.Subtle}" Width="28" Height="28"
+                            MinHeight="0" Padding="0" VerticalAlignment="Top" Click="OnClose" ToolTip="Cancel">
+                        <TextBlock Style="{StaticResource Orbit.Glyph}" Text="&#xE711;" FontSize="11" />
+                    </Button>
                 </Grid>
 
                 <Border Grid.Row="1" Background="{DynamicResource Orbit.SubtleFill}" />
