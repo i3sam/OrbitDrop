@@ -47,20 +47,6 @@ jobs:
           Get-ChildItem "$env:LOCALAPPDATA/OrbitProbe" -Filter *.log -ErrorAction SilentlyContinue | Get-Content -Tail 40
           exit $p.ExitCode
 
-      - name: Render UI for design review (light + dark)
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $p = Start-Process src/OrbitDrop.App/bin/Release/net10.0-windows10.0.19041.0/OrbitDrop.exe -ArgumentList '--render-ui', "$env:RUNNER_TEMP/ui-review" -Wait -PassThru
-          exit $p.ExitCode
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ui-review
-          path: ${{ runner.temp }}/ui-review
-          if-no-files-found: ignore
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
