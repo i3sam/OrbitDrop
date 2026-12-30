@@ -266,7 +266,7 @@ dialog img { border-radius: 12px; height: auto; }
 dialog .close { position: absolute; right: 14px; top: 12px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--bg-soft); color: var(--ink); cursor: pointer; font-size: 14px; }
 
 /* privacy page */
-.doc { padding: 70px 0 40px; width: min(760px, 100% - 32px); }
+.doc { padding: 130px 0 40px; width: min(760px, 100% - 32px); }
 .doc h1 { font-size: clamp(36px, 5vw, 52px); margin-bottom: 8px; }
 .doc h2 { font-size: 24px; margin: 40px 0 10px; }
 .doc p, .doc li { color: var(--ink-2); }
@@ -626,3 +626,75 @@ html.lenis, html.lenis body { height: auto; }
 .up-adds h2 { margin-bottom: 18px; }
 .guide ul { padding-left: 22px; }
 .guide ul li + li { margin-top: 8px; }
+
+/* /thank-you: the order after buying on the website */
+.order-card { margin: 28px 0 8px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-soft); overflow: hidden; }
+.order-card [hidden], .order-card[hidden] { display: none; }
+.order-code { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 20px; border-bottom: 1px solid var(--line); text-align: center; }
+.order-code span { color: var(--ink-2); font-size: 14px; }
+.order-code b { font-size: clamp(20px, 5.4vw, 32px); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; user-select: all; }
+.order-card dl { margin: 0; padding: 8px 24px; }
+.order-card dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.order-card dt { color: var(--ink-2); flex: none; }
+.order-card dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.doc .order-note { margin: 0; padding: 14px 24px 18px; font-size: 14px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; cursor: pointer; }
+@media print { .nav, header, .footer, #ty-copy, #ty-print { display: none !important; } body { background: #fff; color: #000; } .order-card, .order-card * , .doc * { color: #000 !important; background: #fff !important; } }
+
+/* /upgrade: the buy section */
+.buy { scroll-margin-top: 100px; margin: 0 auto 110px; display: grid; grid-template-columns: 1.1fr 1fr; border: 1px solid var(--line); border-radius: 28px; background: var(--bg-soft); overflow: hidden; box-shadow: var(--shadow); }
+.buy-main { padding: 48px 44px 40px; }
+.buy-main h2 { font-size: clamp(30px, 4vw, 42px); }
+.buy-price { margin: 22px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.buy-price b { font-size: clamp(56px, 8vw, 84px); line-height: 1; letter-spacing: -0.05em; font-weight: 700; }
+.buy-price span, .buy-sub { color: var(--ink-2); }
+.buy-sub { margin: 10px 0 26px; }
+.buy .buy-btn { display: flex; justify-content: center; align-items: center; text-align: center; font-size: 19px; padding: 17px 26px; }
+.stamps { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; }
+.stamps svg { display: block; width: 56px; height: auto; }
+.buy-safe { display: flex; justify-content: center; gap: 8px; margin: 16px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.buy-safe svg { flex: none; margin-top: 1px; }
+.buy-has { padding: 48px 44px 40px; border-left: 1px solid var(--line); }
+.buy-has h3 { font-size: 21px; margin-bottom: 18px; }
+.buy-has ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 13px; }
+.buy-has li { display: flex; gap: 12px; line-height: 1.4; color: var(--ink-2); font-size: 16px; }
+.buy-has li b { color: var(--ink); }
+.buy-has li svg { flex: none; color: var(--ink); margin-top: 1px; }
+.buy-has p { margin: 20px 0 0; font-size: 15px; color: var(--ink-2); }
+.buy-steps { grid-column: 1 / -1; list-style: none; counter-reset: b; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+.buy-steps li { counter-increment: b; position: relative; padding: 24px 24px 24px 72px; }
+.buy-steps li + li { border-left: 1px solid var(--line); }
+.buy-steps li::before { content: counter(b); position: absolute; left: 26px; top: 25px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: var(--ink); color: var(--bg); }
+.buy-steps b, .buy-steps span { display: block; }
+.buy-steps span { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); margin-top: 3px; }
+.buy-foot { grid-column: 1 / -1; margin: 0; padding: 18px 44px; border-top: 1px solid var(--line); font-size: 14px; text-align: center; color: var(--ink-2); }
+.up-cta .pill + .pill { margin-left: 10px; }
+@media (max-width: 820px) {
+  .buy { grid-template-columns: 1fr; border-radius: 22px; margin-bottom: 80px; }
+  .buy-main, .buy-has { padding: 32px 22px 28px; }
+  .buy-has { border-left: 0; border-top: 1px solid var(--line); }
+  .buy-steps { grid-template-columns: 1fr; }
+  .buy-steps li { padding: 20px 20px 20px 66px; }
+  .buy-steps li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .buy-steps li::before { left: 20px; top: 21px; }
+  .buy-foot { padding: 18px 22px; }
+}
+@media (max-width: 480px) { .up-cta .pill + .pill { margin: 12px 0 0; } }
+/* end buy */
+
+/* ---- winter (winter.js adds .winter from December to February): flat, quiet, never in the way of a click */
+.winter { --tip: #DDEAF7; --snow: #E4EEF9; --snow-line: #C9DBEE; --snow-far: #EDF4FC; --pine: #A9C1DA; --pine-trunk: #8EA8C4; --snow-ball: #FFFFFF; --coal: #1D1D1F; }
+@media (prefers-color-scheme: dark) { .winter { --tip: #DCE6F1; --snow: #1D2733; --snow-line: #2E3D4F; --snow-far: #151D27; --pine: #33475D; --pine-trunk: #26364A; --snow-ball: #DCE6F1; --coal: #111114; } }
+.snowfall { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; /* behind the words */ pointer-events: none; }
+.snowfall[hidden] { display: none; }
+.snow-cap { position: absolute; left: 34px; right: 34px; top: -9px; height: 15px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 15'%3E%3Cpath d='M4 9C8 3 20 5 28 4s14-4 26-2 16 1 26 2 14 0 20 5c-4 0-5 5-9 5s-4-4-8-4-4 3-8 3-5-3-9-3-4 5-8 5-4-5-8-5-5 2-9 2-4-3-8-3-5 4-9 4-4-4-9-4-6 1-11-0z' fill='%23E4EEF9' stroke='%23BDD2E8' stroke-width='.8'/%3E%3C/svg%3E") left top / 190px 15px no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 15'%3E%3Cpath d='M4 9C8 3 20 5 28 4s14-4 26-2 16 1 26 2 14 0 20 5c-4 0-5 5-9 5s-4-4-8-4-4 3-8 3-5-3-9-3-4 5-8 5-4-5-8-5-5 2-9 2-4-3-8-3-5 4-9 4-4-4-9-4-6 1-11-0z' fill='%23E4EEF9' stroke='%23BDD2E8' stroke-width='.8'/%3E%3C/svg%3E") 86% top / 150px 12px no-repeat; }
+.nav-pill { position: relative; }
+.snow-hill { height: 170px; margin-top: 30px; overflow: hidden; pointer-events: none; }
+.snow-hill svg { display: block; width: 100%; height: 100%; }
+.snow-hill + .footer { border-top: 0; background: var(--snow); }
+.w-far { fill: var(--snow-far); } .w-near { fill: var(--snow); } .w-pine { fill: var(--pine); } .w-trunk { fill: var(--pine-trunk); } .w-tip { fill: var(--tip); }
+.w-ball { fill: var(--snow-ball); stroke: var(--snow-line); stroke-width: 1.2; } .w-coal { fill: var(--coal); } .w-nose { fill: #F08A24; } .w-scarf { fill: #0A64E0; }
+.snow-toggle { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.snow-toggle:hover { color: var(--ink); }
+@media (max-width: 700px) { .snow-hill { height: 120px; } }
+@media print { .snowfall, .snow-hill, .snow-cap { display: none !important; } }
