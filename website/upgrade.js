@@ -2,6 +2,8 @@
 //   ?tool=tool.image.remove-background&name=Remove   (a crowned Premium tool on the wheel)
 //   ?reason=actions&used=2&limit=2                   (adding a third of your own actions)
 // Only text is ever set (never HTML), so nothing in the link can change the page.
+document.querySelectorAll("[data-until]").forEach((el) => { if (Date.now() >= Date.parse(el.dataset.until)) el.hidden = true; }); // the sale's words go when it ends
+
 (() => {
   const q = new URLSearchParams(location.search);
   const $ = (id) => document.getElementById(id);
