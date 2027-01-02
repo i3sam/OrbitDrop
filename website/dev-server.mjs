@@ -16,7 +16,7 @@ const types = {
   ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "video/webm", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
 };
 const site = JSON.parse(await readFile(join(root, "vercel.json"), "utf8"));
-const pageHeaders = Object.fromEntries(site.headers.find((h) => h.source === "/(.*)").headers.map((h) => [h.key, h.value]));
+const pageHeaders = Object.fromEntries(site.headers.find((h) => h.source.startsWith("/((?!")).headers.map((h) => [h.key, h.value]));
 delete pageHeaders["Strict-Transport-Security"]; // localhost is plain http
 
 async function resolve(url) {

@@ -60,6 +60,19 @@
       </ol>
       <p>The code works on up to 3 PCs, so keep the email.</p>
     </div>
+    <section class="tip-box" id="ty-tip" aria-labelledby="tip-h">
+      <h2 id="tip-h">Buy me a coffee too?</h2>
+      <p>Keeping OrbitDrop running isn't free, and it isn't easy. Only if you feel like it.</p>
+      <div class="tip-pick" data-tip="tip-go" data-base="0">
+        <div class="tip-chips" role="radiogroup" aria-label="Buy me something"><label><input type="radio" name="t2" value="5"><span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9.5h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.500c-1 1.200 1 1.800 0 3M12.500 3.500c-1 1.200 1 1.800 0 3"/></g></svg><b>Coffee</b><em>$5</em></span></label><label><input type="radio" name="t2" value="25"><span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.500a8 5.500 0 0 1 16 0z"/><path d="M3.500 13.800c1.400 1.400 2.800 1.400 4.250 0s2.800-1.400 4.250 0 2.800 1.400 4.250 0 2.800-1.400 4.250 0"/><path d="M4.500 17h15v.5a2.500 2.500 0 0 1-2.500 2.500H7a2.500 2.500 0 0 1-2.500-2.500z"/></g></svg><b>Lunch</b><em>$25</em></span></label><label><input type="radio" name="t2" value="50"><span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M3.500 4v4.500M3.500 8.500V20M2 4v3.200a1.500 1.500 0 0 0 3 0V4M20.500 20V4c-1.600.8-2.200 3.200-2.200 5.500 0 1.700.7 2.700 2.200 2.900"/></g></svg><b>Dinner</b><em>$50</em></span></label><label><input type="radio" name="t2" value="own"><span><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></svg><b>Custom</b><em>$5 or more</em></span></label></div>
+        <div class="tip-own">
+          <div class="tip-glass"><i class="tip-fill"></i><b class="tip-knob">$0</b><input type="range" min="0" max="16" step="1" value="0" aria-label="Slide to pick an amount"></div>
+          <label class="tip-type"><span>Or type it</span><span class="tip-in"><i>$</i><input type="text" inputmode="decimal" autocomplete="off" maxlength="11" placeholder="0" aria-label="Amount in US dollars"></span><small>From $5, no maximum</small></label>
+        </div>
+      </div>
+      <a class="pill solid buy-btn" id="tip-go" href="/upgrade#tip">Pick one</a>
+      <p class="tip-note">You get a second upgrade code with it, to give to a friend.</p>
+    </section>
     <h2>Need help?</h2>
     <p><span id="ty-late">If the email hasn't arrived after 10 minutes, check your spam folder. </span>For anything else, use the <a href="/feedback">help page</a> and add your order number. See also the <a href="/refunds">Refund policy</a>.</p>
   </main>
@@ -73,5 +86,6 @@
   </footer>
   <script src="/nav.js" defer></script>
   <script src="/thank-you.js" defer></script>
+  <script src="/tip.js" defer></script>
 </body>
 </html>

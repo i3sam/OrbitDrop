@@ -21,6 +21,10 @@
   } else {
     try { o = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* nothing kept */ }
   }
+  // Someone who just tipped isn't asked again, and nobody is asked while a payment hasn't gone through.
+  let tipped = false;
+  try { tipped = sessionStorage.getItem("od-tipped") === "1"; } catch { /* private window */ }
+  $("ty-tip").hidden = tipped || Boolean(o && o.status && o.status !== "succeeded");
   if (!o || !(o.id || o.status)) return;
 
   if (o.status && o.status !== "succeeded") {

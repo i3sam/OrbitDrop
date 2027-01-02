@@ -685,5 +685,50 @@ html.lenis, html.lenis body { height: auto; }
   .buy-steps li::before { left: 20px; top: 21px; }
   .buy-foot { padding: 18px 22px; }
 }
+/* tips: in the buy section, on their own below it, and on /thank-you (tip.js) */
+.tip-ask { margin: 0 0 12px; line-height: 1.45; color: var(--ink-2); font-size: 15.5px; }
+.tip-ask b { color: var(--ink); }
+.tip-pick { margin: 0 0 18px; }
+.tip-chips { display: flex; gap: 8px; }
+.tip-chips label { flex: 1 1 0; min-width: 0; position: relative; cursor: pointer; }
+.tip-chips input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.tip-chips span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 96px; overflow: hidden; padding: 0 3px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-align: center; line-height: 1.1; transition: background .2s, color .2s, border-color .2s; }
+.tip-chips b { font-size: 15px; font-weight: 600; }
+.tip-chips em { font-style: normal; font-size: 13.5px; opacity: .68; }
+.tip-chips label:hover span { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.tip-chips input:checked + span { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tip-chips input:focus-visible + span { outline: 3px solid #0A64E0; outline-offset: 2px; }
+.tip-own { margin-top: 16px; }
+/* the glass slider: a frosted bar, a blue fill and a see-through knob with the amount on it; the real range input lies on top */
+.tip-glass { --p: 0; --k: 92px; position: relative; height: 60px; border-radius: 999px; background: color-mix(in srgb, var(--card) 62%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .09), 0 1px 0 rgba(255, 255, 255, .5); }
+.tip-fill, .tip-knob { position: absolute; pointer-events: none; }
+.tip-fill { left: 5px; top: 5px; bottom: 5px; width: calc(var(--k) / 2 + (100% - 10px - var(--k)) * var(--p)); border-radius: 999px 0 0 999px; background: #0A64E0; }
+.tip-knob { left: calc(5px + (100% - 10px - var(--k)) * var(--p)); top: 5px; bottom: 5px; width: var(--k); display: flex; align-items: center; justify-content: center; border-radius: 999px; font-size: 19px; line-height: 1; letter-spacing: -.02em; color: #0B0B0D; background: rgba(255, 255, 255, .66); border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 5px 16px rgba(0, 0, 0, .2), inset 0 1.5px 0 #fff, inset 0 -7px 12px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(10, 100, 224, .1); -webkit-backdrop-filter: blur(7px) saturate(1.7); backdrop-filter: blur(7px) saturate(1.7); transition: scale .25s var(--spring); }
+.tip-glass:active .tip-knob { scale: 1.07; }
+.tip-glass:has(input:focus-visible) { outline: 3px solid #0A64E0; outline-offset: 3px; }
+.tip-glass input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.tip-glass input:active { cursor: grabbing; }
+.tip-type { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; font-size: 15px; color: var(--ink-2); }
+.tip-box[hidden] { display: none; }
+.tip-in { display: flex; align-items: center; gap: 4px; flex: 0 1 140px; height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); font-size: 19px; font-weight: 600; }
+.tip-in:focus-within { border-color: #0A64E0; box-shadow: 0 0 0 3px rgba(10, 100, 224, .18); }
+.tip-in i { font-style: normal; color: var(--ink-2); }
+.tip-in input::placeholder { color: var(--ink-3); }
+.tip-in input { width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; background: none; color: var(--ink); font: inherit; }
+.tip-own small { color: var(--ink-2); font-size: 14px; }
+.tip-own small.bad { color: #D92D20; font-weight: 600; }
+.tip-box { scroll-margin-top: 100px; max-width: 620px; margin: 0 auto 110px; padding: 40px 40px 34px; border: 1px solid var(--line); border-radius: 28px; background: var(--bg-soft); text-align: center; }
+.tip-box h2 { margin: 0; font-size: clamp(26px, 3.4vw, 34px); }
+.tip-ask, .tip-box > p { text-wrap: balance; }
+.tip-box > p { margin: 12px 0 22px; line-height: 1.5; color: var(--ink-2); }
+.tip-box .buy-btn { display: flex; justify-content: center; align-items: center; text-align: center; font-size: 18px; padding: 16px 26px; }
+.tip-box .tip-note { margin: 16px 0 0; font-size: 14px; }
+.order .tip-box { max-width: none; margin: 40px 0 10px; }
+@media print { .tip-box { display: none; } }
+.buy-main { min-width: 0; }
+@media (max-width: 380px) { .buy .buy-btn, .tip-box .buy-btn { font-size: 15.5px !important; } .tip-chips b { font-size: 12px; } }
+.buy-btn[data-wait] { opacity: .5; }
+.tip-box .buy-btn, .buy .buy-btn { min-height: 60px; line-height: 1.2; white-space: nowrap; }
+@media (max-width: 480px) { .tip-box { padding: 28px 20px 24px; border-radius: 22px; } .buy .buy-btn, .tip-box .buy-btn { font-size: 17px; padding-left: 12px; padding-right: 12px; } .tip-chips { gap: 6px; } .tip-chips b { font-size: 13px; } .tip-chips em { font-size: 11.5px; letter-spacing: -.02em; } .tip-type { flex-wrap: wrap; gap: 8px 10px; } }
 @media (max-width: 480px) { .up-cta .pill + .pill { margin: 12px 0 0; } }
 /* end buy */
